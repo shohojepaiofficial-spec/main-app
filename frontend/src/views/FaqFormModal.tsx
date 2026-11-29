@@ -46,11 +46,10 @@ function FaqForm({ editingFaq, onSaved, onClose }: FaqFormProps) {
   });
 
   const onSubmit = async (values: FaqFormValues) => {
-    const input = { ...values, isActive: editingFaq?.isActive ?? true };
     try {
       const faq = editingFaq
-        ? await faqService.updateFaq(editingFaq.id, input)
-        : await faqService.createFaq(input);
+        ? await faqService.updateFaq(editingFaq.id, { ...values, isActive: editingFaq.isActive })
+        : await faqService.createFaq(values);
       toast.success(editingFaq ? "FAQ updated" : "FAQ added");
       onSaved(faq);
       onClose();
