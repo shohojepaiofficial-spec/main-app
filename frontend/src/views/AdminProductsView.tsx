@@ -240,6 +240,7 @@ export function AdminProductsView() {
                 <th className="py-2 pr-4 font-medium">Price</th>
                 <th className="py-2 pr-4 font-medium">Delivery (in/out)</th>
                 <th className="py-2 pr-4 font-medium">Stock</th>
+                <th className="py-2 pr-4 font-medium">Order</th>
                 <th className="py-2 pr-4 font-medium">Actions</th>
               </tr>
             </thead>
@@ -294,6 +295,7 @@ export function AdminProductsView() {
                       </p>
                     )}
                   </td>
+                  <td className="py-3 pr-4 align-top text-sm text-muted">{product.displayOrder ?? 0}</td>
                   <td className="py-3 pr-4 align-top">
                     <div className="flex items-center gap-3">
                       <Link
