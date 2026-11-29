@@ -70,7 +70,7 @@ export const getProducts = async (req: Request, res: Response) => {
 
   const [items, total] = await Promise.all([
     Product.find(filter)
-      .sort({ createdAt: -1 })
+      .sort({ displayOrder: 1, createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit),
     Product.countDocuments(filter),

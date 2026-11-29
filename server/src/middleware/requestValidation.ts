@@ -49,6 +49,7 @@ const productSchema = z.object({
   price: numeric.optional(), stock: numeric.pipe(z.number().int()).optional(),
   deliveryFeeInsideCity: numeric.optional(), deliveryFeeOutsideCity: numeric.optional(), weightKg: numeric.optional(),
   isFeatured: z.union([z.boolean(), z.enum(["true", "false"])]).optional(),
+  displayOrder: numeric.optional(),
   options: jsonField.optional(), variants: jsonField.optional(), preorder: jsonField.optional(), existingImages: z.string().max(10_000).optional(),
 }).strict();
 

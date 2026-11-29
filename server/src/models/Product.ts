@@ -83,6 +83,13 @@ export interface IProduct extends Document {
   options: IProductOption[];
   variants: Types.DocumentArray<IProductVariant>;
   preorder: IProductPreorder;
+  // Admin-set priority for the shop page and the homepage's Featured
+  // section — lower shows first, same convention as Category/Banner/
+  // StoreLocation/Faq's `order`. Ties (including every product before this
+  // field existed, all defaulting to 0) fall back to newest-first. A plain
+  // number the admin types rather than up/down-arrow reordering since the
+  // catalog is paginated/filtered/searched, unlike those small flat lists.
+  displayOrder: number;
   createdAt: Date;
 }
 
@@ -155,18 +162,20 @@ const productSchema = new Schema<IProduct>(
     options: { type: [optionSchema], default: [] },
     variants: { type: [variantSchema], default: [] },
     preorder: { type: preorderSchema, default: () => ({}) },
+    displayOrder: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
 
 // Indexes for the shop/admin listing filters in productController.ts's
-// getProducts (built by Mongoose on server start). Newest-first is the
-// default sort and the date-range filter; stock backs both the stock filter
-// and the dashboard's low-stock list; featured feeds the homepage. Category
-// and name aren't indexed: they're matched case-insensitively by regex,
-// which a plain index can't serve.
-productSchema.index({ createdAt: -1 });
+// getProducts (built by Mongoose on server start). Display order (then
+// newest-first as a tiebreaker) is the default sort and the date-range
+// filter; stock backs both the stock filter and the dashboard's low-stock
+// list; featured feeds the homepage. Category and name aren't indexed:
+// they're matched case-insensitively by regex, which a plain index can't
+// serve.
+productSchema.index({ displayOrder: 1, createdAt: -1 });
 productSchema.index({ stock: 1 });
-productSchema.index({ isFeatured: 1, createdAt: -1 });
+productSchema.index({ isFeatured: 1, displayOrder: 1, createdAt: -1 });
 
 export const Product = model<IProduct>("Product", productSchema);

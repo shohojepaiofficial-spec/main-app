@@ -92,6 +92,9 @@ export interface ProductInput {
   deliveryFeeOutsideCity: number;
   isFeatured: boolean;
   weightKg: number;
+  // Lower shows first on the shop page and homepage Featured section; ties
+  // fall back to newest-first. See Product.displayOrder.
+  displayOrder: number;
   // Both empty for a simple product (price/stock above are then the real
   // ones); otherwise the server derives price/stock from the variants.
   options: ProductOption[];
@@ -111,6 +114,7 @@ export const createProduct = async (input: ProductInput): Promise<Product> => {
   formData.append("deliveryFeeOutsideCity", String(input.deliveryFeeOutsideCity));
   formData.append("isFeatured", String(input.isFeatured));
   formData.append("weightKg", String(input.weightKg));
+  formData.append("displayOrder", String(input.displayOrder));
   formData.append("options", JSON.stringify(input.options));
   formData.append("variants", JSON.stringify(input.variants));
   formData.append("preorder", JSON.stringify(input.preorder));
@@ -134,6 +138,7 @@ export const updateProduct = async (
   formData.append("deliveryFeeOutsideCity", String(input.deliveryFeeOutsideCity));
   formData.append("isFeatured", String(input.isFeatured));
   formData.append("weightKg", String(input.weightKg));
+  formData.append("displayOrder", String(input.displayOrder));
   formData.append("options", JSON.stringify(input.options));
   formData.append("variants", JSON.stringify(input.variants));
   formData.append("preorder", JSON.stringify(input.preorder));

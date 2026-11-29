@@ -1651,3 +1651,31 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   old `faq.*` translation keys) so the homepage never shows an empty section.
 - Left: deploy; add a few real FAQs at `/admin/faqs` and confirm they render on the live
   homepage (and that the static fallback list no longer shows).
+
+## 2026-11-30 (fix FAQ API 404s, WORK-25 follow-up)
+- The storefront proxy (`frontend/src/app/api/backend/[...path]/route.ts`) keeps its own
+  path allowlist separate from the Express backend's actual routes; `"faqs"` was missing from
+  it, so every `/api/backend/faqs*` request 404'd before ever reaching the server — the
+  browser's network tab showed the request, but the backend logs showed nothing, since the
+  rejection happened inside the Next.js proxy itself. Added `"faqs"` to the allowlist, added
+  the missing `/admin/faqs` entry to `pageHelp.ts` (required by `pageHelp.test.ts`), and fixed
+  a second bug where the FAQ form always sent `isActive` even on create, which `createFaq`'s
+  strict validation schema doesn't accept (new FAQs are active by default server-side anyway,
+  so the form just stops sending it on create).
+- Lesson: any new top-level API route needs updating in two places, not one —
+  `server/src/app.ts`'s route mounting *and* the frontend proxy's `allowed` set.
+
+## 2026-11-30 (manual product display order, WORK-26)
+- Products always sorted newest-first everywhere (shop page, homepage Featured section) with
+  no way for staff to pin specific products higher. Added `Product.displayOrder` (number,
+  default 0): `getProducts` now sorts `{ displayOrder: 1, createdAt: -1 }`, so a lower number
+  shows first and everything still untouched (defaulting to 0) keeps the old newest-first
+  order relative to each other.
+- Exposed as a plain "Display order" number field in the product form (`ProductFormModal.tsx`)
+  rather than up/down-arrow reordering like Categories/Store Locations/FAQs — the product
+  catalog is paginated, searchable and filterable, so there's no single flat list to reorder
+  arrows against.
+- Checks: server/frontend typecheck clean, full backend suite (634 tests) passes, frontend
+  suite unchanged (same 2 pre-existing unrelated failures as before this change).
+- Left: deploy; set a few products' display order at `/admin/products` and confirm the shop
+  page and homepage Featured section reorder accordingly.

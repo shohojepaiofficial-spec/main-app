@@ -107,6 +107,11 @@ export interface Product {
   variants?: ProductVariant[];
   // Absent on an older API response. See ProductPreorder.
   preorder?: ProductPreorder;
+  // Lower shows first on the shop page and the homepage's Featured section;
+  // ties fall back to newest-first. Defaults to 0 (absent on an older API
+  // response) — a plain priority number, not up/down-arrow reordering, since
+  // the catalog is paginated/filtered/searched.
+  displayOrder?: number;
   createdAt: string;
 }
 

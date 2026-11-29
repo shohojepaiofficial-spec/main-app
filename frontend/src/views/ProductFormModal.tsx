@@ -36,6 +36,7 @@ const productSchema = z.object({
     .max(MAX_DELIVERY_FEE, `Delivery fee can't be more than ${MAX_DELIVERY_FEE} Tk`),
   isFeatured: z.boolean(),
   weightKg: z.coerce.number().min(0.1, "Weight must be at least 0.1kg"),
+  displayOrder: z.coerce.number().int("Display order must be a whole number"),
   preorderEnabled: z.boolean(),
   // "" or a yyyy-mm-dd from the date input.
   preorderShipDate: z.string(),
@@ -96,6 +97,7 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
           deliveryFeeOutsideCity: editingProduct.deliveryFeeOutsideCity,
           isFeatured: editingProduct.isFeatured,
           weightKg: editingProduct.weightKg,
+          displayOrder: editingProduct.displayOrder ?? 0,
           preorderEnabled: !!editingProduct.preorder?.enabled,
           preorderShipDate: editingProduct.preorder?.shipDate?.slice(0, 10) ?? "",
           preorderLimit: editingProduct.preorder?.limit ? String(editingProduct.preorder.limit) : "",
@@ -112,6 +114,7 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
           deliveryFeeOutsideCity: 0,
           isFeatured: false,
           weightKg: 0.5,
+          displayOrder: 0,
           preorderEnabled: false,
           preorderShipDate: "",
           preorderLimit: "",
@@ -321,6 +324,21 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
         {errors.category && (
           <p className="text-red-600 text-sm mt-1">{errors.category.message}</p>
         )}
+      </div>
+
+      <div>
+        <label className="text-sm font-medium">Display order</label>
+        <input
+          {...register("displayOrder")}
+          type="number"
+          step="1"
+          className="w-full border border-border rounded px-3 py-2 bg-background mt-1"
+        />
+        {errors.displayOrder && <p className="text-red-600 text-sm mt-1">{errors.displayOrder.message}</p>}
+        <p className="text-xs text-muted mt-1">
+          Lower numbers show first on the shop page and the homepage&apos;s Featured section. Ties fall
+          back to newest-first. Defaults to 0.
+        </p>
       </div>
 
       <label className="flex items-center gap-2 text-sm font-medium">
