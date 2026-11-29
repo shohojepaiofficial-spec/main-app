@@ -353,6 +353,16 @@ const HELP: Record<string, PageHelp> = {
       { term: "Marketing campaigns", meaning: "Emails sent from Email Campaigns." },
     ],
   },
+  "/admin/faqs": {
+    title: "Manage FAQs",
+    summary: "The questions and answers shown in the homepage's FAQ section.",
+    expect: [
+      "Add a question and answer, with an optional Bangla version of each.",
+      "Use the arrows to change the order questions appear in.",
+      "Deleting a question removes it from the homepage right away.",
+    ],
+    terms: [],
+  },
   "/admin/audit-log": {
     title: "Change History",
     summary: "A record of every change staff made, with before and after values.",
