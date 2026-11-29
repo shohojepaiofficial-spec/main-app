@@ -1635,3 +1635,19 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   contact-field cases in `siteSettingsController.test.ts`) passes.
 - Left: deploy; set a phone/email/address at `/admin/settings` and confirm the navbar, footer,
   Contact and About pages pick it up, and that leaving a field blank keeps the old default.
+
+## 2026-11-29 (dynamic FAQ section, WORK-25)
+- The homepage's "Frequently Asked Questions" list was hardcoded in `FAQSection.tsx` (with
+  Bangla via the translation-key system). Replaced with a staff-managed `Faq` model (question,
+  optional Bangla question, answer, optional Bangla answer, display order, active/hidden),
+  full CRUD at `/admin/faqs` gated by a new `faq:manage` permission (delegable to coadmins) —
+  same model/controller/routes/service/controller-hook/view/form-modal shape as Store
+  Locations (WORK-24), minus image uploads.
+- `GET /api/faqs` (public) returns only active entries, sorted by `order`; the homepage
+  (`app/(public)/page.tsx`) fetches it server-side alongside the page's other data and passes
+  it into `FAQSection`, which picks the Bangla text when `locale === "bn"` and one is set,
+  falling back to English otherwise. If no FAQs are configured yet (fresh store) or the fetch
+  fails, `FAQSection` falls back to the original static five-question list (still using the
+  old `faq.*` translation keys) so the homepage never shows an empty section.
+- Left: deploy; add a few real FAQs at `/admin/faqs` and confirm they render on the live
+  homepage (and that the static fallback list no longer shows).

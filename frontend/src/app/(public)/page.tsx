@@ -9,6 +9,7 @@ import { getProductCategories, getProducts } from "@/services/productService";
 import { getStoreCity } from "@/services/configService";
 import { getStoreStats } from "@/services/statsService";
 import { getSocialLinks } from "@/services/siteSettingsService";
+import { getFaqs } from "@/services/faqService";
 import { visibleStats } from "@/lib/storeStats";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { CONTACT_PHONE_TEL, CONTACT_EMAIL } from "@/lib/contact";
@@ -53,13 +54,14 @@ const websiteJsonLd = {
 // route through the `%s | ${SITE_NAME}` template instead, which reads worse
 // on the homepage than anywhere else.
 export default async function Home() {
-  const [slides, categories, featuredResult, storeCity, stats, social] = await Promise.all([
+  const [slides, categories, featuredResult, storeCity, stats, social, faqs] = await Promise.all([
     getPublicBanners(),
     getProductCategories(),
     getProducts({ featured: true, limit: 8 }),
     getStoreCity(),
     getStoreStats(),
     getSocialLinks(),
+    getFaqs(),
   ]);
 
   // Nothing marked featured yet (a fresh store) shouldn't mean an empty
@@ -87,7 +89,7 @@ export default async function Home() {
       <FeaturedProducts products={featuredProducts} isFallback={isFallback} />
       <TrustBadges storeCity={storeCity} />
       <StoreStatsSection stats={visibleStats(stats)} />
-      <FAQSection storeCity={storeCity} />
+      <FAQSection storeCity={storeCity} faqs={faqs} />
     </main>
   );
 }

@@ -30,6 +30,7 @@ const TRACKED_FIELDS: Record<AuditEntityType, readonly string[]> = {
   popup: ["isActive", "title", "message", "image", "button", "version"],
   settings: ["social", "emailRouting", "contact"],
   storeLocation: ["name", "address", "phone", "mapUrl", "order", "isActive", "images"],
+  faq: ["question", "questionBn", "answer", "answerBn", "order", "isActive"],
 };
 
 const SENSITIVE_KEY = /password|secret|token|credential|authorization|backup.?code|private.?key/i;

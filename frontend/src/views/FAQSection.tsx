@@ -3,8 +3,12 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "@/controllers/useTranslations";
 import { toJsonLdScript } from "@/lib/jsonLd";
+import { Faq } from "@/models";
 
-function getFaqs(t: ReturnType<typeof useTranslations>["t"], storeCity: string) {
+// Static fallback shown only when no FAQs have been configured yet in
+// Site Settings' FAQ manager (/admin/faqs) — a fresh store shouldn't ship
+// with an empty section.
+function getFallbackFaqs(t: ReturnType<typeof useTranslations>["t"], storeCity: string) {
   return [
     {
       question: t("faq.deliveryTime.question", "How long does delivery take?"),
@@ -45,9 +49,15 @@ function getFaqs(t: ReturnType<typeof useTranslations>["t"], storeCity: string) 
   ];
 }
 
-export function FAQSection({ storeCity }: { storeCity: string }) {
-  const { t } = useTranslations();
-  const faqs = getFaqs(t, storeCity);
+export function FAQSection({ storeCity, faqs: configuredFaqs }: { storeCity: string; faqs: Faq[] }) {
+  const { t, locale } = useTranslations();
+  const faqs =
+    configuredFaqs.length > 0
+      ? configuredFaqs.map((faq) => ({
+          question: (locale === "bn" && faq.questionBn) || faq.question,
+          answer: (locale === "bn" && faq.answerBn) || faq.answer,
+        }))
+      : getFallbackFaqs(t, storeCity);
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",

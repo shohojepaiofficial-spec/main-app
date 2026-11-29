@@ -12,6 +12,7 @@ export const ALL_PERMISSIONS = [
   "reviews:manage",
   "translations:manage",
   "locations:manage",
+  "faq:manage",
 ] as const;
 export type Permission = (typeof ALL_PERMISSIONS)[number];
 
@@ -27,6 +28,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "reviews:manage": "Moderate product reviews",
   "translations:manage": "Edit Bangla translations",
   "locations:manage": "Manage store locations",
+  "faq:manage": "Manage FAQs",
 };
 
 export type UserRole = "user" | "coadmin" | "admin";
@@ -191,6 +193,17 @@ export interface StoreLocation {
   phone?: string;
   mapUrl?: string;
   images: string[];
+  order: number;
+  isActive: boolean;
+}
+
+// A single FAQ entry shown on the homepage and managed at /admin/faqs.
+export interface Faq {
+  id: string;
+  question: string;
+  questionBn?: string;
+  answer: string;
+  answerBn?: string;
   order: number;
   isActive: boolean;
 }
