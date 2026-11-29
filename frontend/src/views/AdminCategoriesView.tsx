@@ -72,7 +72,7 @@ export function AdminCategoriesView() {
               key={category.id}
               className="flex items-center gap-4 rounded-md border border-border bg-surface p-3"
             >
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col items-center gap-1">
                 <button
                   onClick={() => move(category.id, "up")}
                   disabled={index === 0 || pendingId === category.id}
@@ -81,6 +81,7 @@ export function AdminCategoriesView() {
                 >
                   <ArrowUp size={16} />
                 </button>
+                <span className="text-xs text-muted" aria-hidden>{index + 1}</span>
                 <button
                   onClick={() => move(category.id, "down")}
                   disabled={index === categories.length - 1 || pendingId === category.id}
