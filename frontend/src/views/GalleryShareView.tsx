@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import toast from "react-hot-toast";
-import { Download, Loader2, X, ZoomIn } from "lucide-react";
+import { ArrowRight, Download, Loader2, X, ZoomIn } from "lucide-react";
 import { toUploadUrl } from "@/lib/api";
 import { downloadImage, downloadImages, filenameFor } from "@/lib/downloadImages";
 import { GalleryShareView as GalleryShareData } from "@/models";
@@ -65,18 +66,27 @@ export function GalleryShareView({ share }: GalleryShareViewProps) {
         </button>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+      <p className="mt-4 text-xs text-muted">Photos are blurred until you click one to view it full-size.</p>
+
+      <div className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
         {share.images.map((image, i) => (
           <div key={image.id} className="overflow-hidden rounded-lg border border-border">
             <button
               type="button"
               onClick={() => setZoomedIndex(i)}
-              className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden"
-              aria-label="Zoom in on image"
+              className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden bg-primary/5"
+              aria-label={`View photo ${i + 1} of ${share.images.length} full-size`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- public share page, arbitrary Cloudinary/local URLs */}
-              <img src={toUploadUrl(image.url)} alt="" className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105" />
-              <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-opacity duration-150 group-hover:bg-black/20 group-hover:opacity-100">
+              <img
+                src={toUploadUrl(image.url)}
+                alt=""
+                className="h-full w-full scale-110 object-cover blur-md transition-all duration-200 group-hover:blur-sm"
+              />
+              <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
+                {i + 1}
+              </span>
+              <span className="absolute inset-0 flex items-center justify-center bg-black/10 transition-colors duration-150 group-hover:bg-black/30">
                 <ZoomIn size={28} className="text-white drop-shadow" />
               </span>
             </button>
@@ -91,6 +101,18 @@ export function GalleryShareView({ share }: GalleryShareViewProps) {
           </div>
         ))}
       </div>
+
+      {share.productId && (
+        <div className="mt-8 flex justify-center">
+          <Link
+            href={`/shop/${share.productId}`}
+            className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-primary/5"
+          >
+            View {share.productName} on the shop
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+      )}
 
       {zoomedIndex !== null && (
         <div

@@ -98,5 +98,11 @@ export const getGalleryShare = async (req: Request, res: Response) => {
     .filter((img): img is NonNullable<typeof img> => !!img)
     .map((img) => ({ id: img.id as string, url: img.url, tags: img.tags }));
 
-  res.json({ productName: product?.name ?? "Product", images: ordered });
+  res.json({
+    productName: product?.name ?? "Product",
+    // null once the product itself has been deleted — the page then just
+    // omits the "view product" link rather than pointing at a 404.
+    productId: product ? (product.id as string) : null,
+    images: ordered,
+  });
 };

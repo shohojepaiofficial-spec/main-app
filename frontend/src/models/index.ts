@@ -1054,5 +1054,7 @@ export interface GalleryShareResult {
 // no price/order data.
 export interface GalleryShareView {
   productName: string;
+  // null once the product itself has been deleted.
+  productId: string | null;
   images: { id: string; url: string; tags: string[] }[];
 }

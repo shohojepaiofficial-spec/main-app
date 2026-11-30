@@ -158,12 +158,13 @@ describe("getting a shared gallery (public)", () => {
       product: ID,
       images: [{ toString: () => "img1" }, { toString: () => "img2" }],
     });
-    mocks.Product.findById.mockReturnValue({ select: () => Promise.resolve({ name: "Nice Bag" }) });
+    mocks.Product.findById.mockReturnValue({ select: () => Promise.resolve({ id: ID, name: "Nice Bag" }) });
     mocks.ProductGalleryImage.find.mockResolvedValue([{ id: "img2", url: "/uploads/b.webp", tags: ["x"] }]);
     const { req, res, json } = call({}, { params: { link: "share1-sig" }, method: "GET" });
     await getGalleryShare(req, res);
     expect(json).toHaveBeenCalledWith({
       productName: "Nice Bag",
+      productId: ID,
       images: [{ id: "img2", url: "/uploads/b.webp", tags: ["x"] }],
     });
   });

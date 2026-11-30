@@ -1717,3 +1717,16 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   Checks: frontend typecheck clean.
 - Left: deploy; download one image and a multi-selection from both the admin gallery
   page and a share link, confirm filenames and image content are correct.
+
+## 2026-11-30 (even later)
+- WORK-23 follow-up 2: gallery share page now blurs every thumbnail (`blur-md`, clicking
+  still opens the existing full-size zoom modal — nothing changed there), numbers each
+  photo with a small badge (1, 2, 3...), and shows a "View [product] on the shop" link to
+  `/shop/[productId]` at the bottom. `getGalleryShare` (`productGalleryController.ts`) now
+  returns `productId` alongside `productName` — `null` if the product has since been
+  deleted, which hides the link rather than pointing at a dead page. Updated the one
+  existing test (`productGalleryController.test.ts`) that asserted the exact response
+  shape. Checks: server/frontend typecheck clean, `productGalleryController.test.ts` (13
+  tests) passes.
+- Left: deploy; open a share link, confirm thumbnails are blurred until clicked, numbers
+  show, and the shop link opens the right product page.
