@@ -110,15 +110,19 @@ export function GalleryShareView({ share }: GalleryShareViewProps) {
       </div>
 
       {share.productId && (
-        <div className="mt-8 flex justify-center">
-          <Link
-            href={`/shop/${share.productId}`}
-            className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-primary/5"
-          >
-            View {share.productName} on the shop
+        <Link
+          href={`/shop/${share.productId}`}
+          className="group mt-10 flex items-center justify-between gap-4 rounded-lg border border-primary/30 bg-primary/5 px-5 py-4 transition-colors hover:bg-primary/10"
+        >
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-primary">Like what you see?</p>
+            <p className="mt-0.5 text-base font-semibold">Buy {share.productName} on our website</p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-transform group-hover:translate-x-0.5">
+            Visit product page
             <ArrowRight size={14} />
-          </Link>
-        </div>
+          </span>
+        </Link>
       )}
 
       {zoomedIndex !== null && (
