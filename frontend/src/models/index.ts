@@ -1056,5 +1056,6 @@ export interface GalleryShareView {
   productName: string;
   // null once the product itself has been deleted.
   productId: string | null;
+  allowDownload: boolean;
   images: { id: string; url: string; tags: string[] }[];
 }

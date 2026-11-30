@@ -73,7 +73,13 @@ export const createGalleryShare = async (req: AuthRequest, res: Response) => {
     return res.status(400).json({ message: "One or more images don't belong to this product" });
   }
 
-  const share = await GalleryShare.create({ product: req.params.id as string, images: imageIds as unknown as Types.ObjectId[], createdBy: req.userId });
+  const allowDownload = req.body?.allowDownload !== false;
+  const share = await GalleryShare.create({
+    product: req.params.id as string,
+    images: imageIds as unknown as Types.ObjectId[],
+    createdBy: req.userId,
+    allowDownload,
+  });
   res.status(201).json({ link: galleryShareLink(share.id) });
 };
 
@@ -103,6 +109,7 @@ export const getGalleryShare = async (req: Request, res: Response) => {
     // null once the product itself has been deleted — the page then just
     // omits the "view product" link rather than pointing at a 404.
     productId: product ? (product.id as string) : null,
+    allowDownload: share.allowDownload,
     images: ordered,
   });
 };

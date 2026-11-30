@@ -129,7 +129,12 @@ describe("creating a share link", () => {
     mocks.link.mockReturnValue("share1-sig");
     const { req, res, status, json } = call({ imageIds: [IMAGE_ID] });
     await createGalleryShare(req, res);
-    expect(mocks.GalleryShare.create).toHaveBeenCalledWith({ product: ID, images: [IMAGE_ID], createdBy: "admin" });
+    expect(mocks.GalleryShare.create).toHaveBeenCalledWith({
+      product: ID,
+      images: [IMAGE_ID],
+      createdBy: "admin",
+      allowDownload: true,
+    });
     expect(status).toHaveBeenCalledWith(201);
     expect(json).toHaveBeenCalledWith({ link: "share1-sig" });
   });

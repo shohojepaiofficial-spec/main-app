@@ -58,6 +58,7 @@ export function ProductGalleryView({ productId }: ProductGalleryViewProps) {
   } = useProductGallery(productId);
   const [uploadTags, setUploadTags] = useState("");
   const [isDownloadingSelected, setIsDownloadingSelected] = useState(false);
+  const [allowDownloadOnShare, setAllowDownloadOnShare] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (isChecking || !isAllowed) {
@@ -153,9 +154,17 @@ export function ProductGalleryView({ productId }: ProductGalleryViewProps) {
               {isDownloadingSelected ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
               Download
             </button>
+            <label className="flex items-center gap-1.5 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={allowDownloadOnShare}
+                onChange={(e) => setAllowDownloadOnShare(e.target.checked)}
+              />
+              Let viewers download
+            </label>
             <button
               type="button"
-              onClick={createShareLink}
+              onClick={() => createShareLink(allowDownloadOnShare)}
               disabled={isCreatingLink}
               className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
             >
@@ -218,7 +227,10 @@ export function ProductGalleryView({ productId }: ProductGalleryViewProps) {
       )}
 
       <Modal isOpen={!!shareLink} onClose={closeShareLink} title="Share link ready" widthClassName="max-w-md" guardUnsavedChanges={false}>
-        <p className="text-sm text-muted">Anyone with this link can view and download the selected photos, no account needed.</p>
+        <p className="text-sm text-muted">
+          Anyone with this link can view the selected photos, no account needed
+          {allowDownloadOnShare ? " — they can also download them." : ", but downloading is turned off."}
+        </p>
         <div className="mt-3 flex items-center gap-2 rounded-md border border-border p-2">
           <span className="flex-1 truncate text-sm">{shareLink}</span>
           <button

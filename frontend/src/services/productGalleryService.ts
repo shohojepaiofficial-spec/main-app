@@ -23,7 +23,14 @@ export const deleteGalleryImage = async (productId: string, imageId: string): Pr
   await api.delete(`/products/${productId}/gallery/${imageId}`);
 };
 
-export const createGalleryShare = async (productId: string, imageIds: string[]): Promise<GalleryShareResult> => {
-  const { data } = await api.post<GalleryShareResult>(`/products/${productId}/gallery/share`, { imageIds });
+export const createGalleryShare = async (
+  productId: string,
+  imageIds: string[],
+  allowDownload: boolean
+): Promise<GalleryShareResult> => {
+  const { data } = await api.post<GalleryShareResult>(`/products/${productId}/gallery/share`, {
+    imageIds,
+    allowDownload,
+  });
   return data;
 };

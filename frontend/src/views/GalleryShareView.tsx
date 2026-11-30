@@ -55,18 +55,23 @@ export function GalleryShareView({ share }: GalleryShareViewProps) {
           <h1 className="text-xl font-semibold">{share.productName}</h1>
           <p className="mt-1 text-sm text-muted">{share.images.length} photo{share.images.length === 1 ? "" : "s"} shared with you</p>
         </div>
-        <button
-          type="button"
-          onClick={downloadAll}
-          disabled={isDownloadingAll}
-          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
-        >
-          {isDownloadingAll ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-          Download all
-        </button>
+        {share.allowDownload && (
+          <button
+            type="button"
+            onClick={downloadAll}
+            disabled={isDownloadingAll}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
+          >
+            {isDownloadingAll ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+            Download all
+          </button>
+        )}
       </div>
 
-      <p className="mt-4 text-xs text-muted">Photos are blurred until you click one to view it full-size.</p>
+      <p className="mt-4 text-xs text-muted">
+        Photos are blurred until you click one to view it full-size.
+        {!share.allowDownload && " Downloading has been turned off for this link."}
+      </p>
 
       <div className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
         {share.images.map((image, i) => (
@@ -90,14 +95,16 @@ export function GalleryShareView({ share }: GalleryShareViewProps) {
                 <ZoomIn size={28} className="text-white drop-shadow" />
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => downloadOne(i)}
-              className="flex w-full items-center justify-center gap-1.5 border-t border-border py-1.5 text-xs text-muted hover:bg-primary/5 hover:text-foreground"
-            >
-              <Download size={12} />
-              Download
-            </button>
+            {share.allowDownload && (
+              <button
+                type="button"
+                onClick={() => downloadOne(i)}
+                className="flex w-full items-center justify-center gap-1.5 border-t border-border py-1.5 text-xs text-muted hover:bg-primary/5 hover:text-foreground"
+              >
+                <Download size={12} />
+                Download
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -131,6 +138,8 @@ export function GalleryShareView({ share }: GalleryShareViewProps) {
           <img
             src={toUploadUrl(share.images[zoomedIndex].url)}
             alt=""
+            draggable={share.allowDownload}
+            onContextMenu={share.allowDownload ? undefined : (e) => e.preventDefault()}
             className="max-h-full max-w-full cursor-zoom-out rounded-md object-contain"
             onClick={(e) => e.stopPropagation()}
           />

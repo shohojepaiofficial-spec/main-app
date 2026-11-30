@@ -1730,3 +1730,17 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   tests) passes.
 - Left: deploy; open a share link, confirm thumbnails are blurred until clicked, numbers
   show, and the shop link opens the right product page.
+
+## 2026-11-30 (and once more)
+- WORK-23 follow-up 3: per-link download control. New `GalleryShare.allowDownload`
+  (default `true`, so every link made before this exists keeps its old behavior) set at
+  creation time from a "Let viewers download" checkbox next to "Create share link" on
+  the admin gallery page. `getGalleryShare` returns it; the share page hides every
+  download button (per-image and "Download all") when it's `false`, and the full-size
+  zoomed image gets `draggable={false}` + a blocked right-click context menu as a basic
+  deterrent — not real DRM, a screenshot always works, but stops the one-click "save
+  image as" path. Updated `createGalleryShare`'s test expectation for the new field.
+  Checks: server/frontend typecheck clean, `productGalleryController.test.ts` (13 tests)
+  passes.
+- Left: deploy; create one link with the toggle on and one with it off, confirm download
+  buttons and right-click-save behave accordingly on each.

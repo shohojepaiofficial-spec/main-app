@@ -100,11 +100,11 @@ export function useProductGallery(productId: string) {
     }
   }, [productId]);
 
-  const createShareLink = useCallback(async () => {
+  const createShareLink = useCallback(async (allowDownload: boolean) => {
     if (selectedIds.size === 0) return;
     setIsCreatingLink(true);
     try {
-      const { link } = await productGalleryService.createGalleryShare(productId, [...selectedIds]);
+      const { link } = await productGalleryService.createGalleryShare(productId, [...selectedIds], allowDownload);
       const url = `${window.location.origin}/gallery/${link}`;
       setShareLink(url);
       await navigator.clipboard.writeText(url).catch(() => {});

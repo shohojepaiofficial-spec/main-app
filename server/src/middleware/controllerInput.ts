@@ -14,7 +14,7 @@ const fields: Record<string, string> = {
   setupTwoFactor: "", replaceTwoFactor: "code", confirmTwoFactor: "code", confirmTwoFactorReplacement: "code",
   disableTwoFactor: "code", verifyTwoFactorLogin: "tempToken code",
   createSharedCart: "items shippingAddress promoCode", payForSharedCart: "", getDeliveryQuote: "items zila upazila pathao",
-  uploadGalleryImages: "tags", listGalleryImages: "", updateGalleryImageTags: "tags", deleteGalleryImage: "", createGalleryShare: "imageIds", getGalleryShare: "",
+  uploadGalleryImages: "tags", listGalleryImages: "", updateGalleryImageTags: "tags", deleteGalleryImage: "", createGalleryShare: "imageIds allowDownload", getGalleryShare: "",
   updateOrderStatus: "status", bulkUpdateStatus: "ids status", updateOrderNote: "note",
   updateCourierInfo: "provider courierName consignmentId trackingStatus note confirmMismatch", removeCourierBooking: "", bookPathaoOrder: "cityId zoneId areaId weightKg description specialInstruction",
   createAd: "title sourceType productId promoCode caption link platforms", publishAd: "platforms",
@@ -32,7 +32,7 @@ const fields: Record<string, string> = {
   submitContactMessage: "name email subject message", markMessageRead: "isRead",
 };
 const numeric = new Set(["rating", "value", "cityId", "zoneId", "areaId", "weightKg"]);
-const booleans = new Set(["isRead", "sms", "confirmMismatch", "showOnSite"]);
+const booleans = new Set(["isRead", "sms", "confirmMismatch", "showOnSite", "allowDownload"]);
 const strings = z.string().max(32_768);
 
 const siteSettingsInput = z.object({
