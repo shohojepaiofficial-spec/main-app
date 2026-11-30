@@ -1704,3 +1704,16 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   typecheck clean.
 - Left: deploy; open the storefront in another tab/device and watch the count tick up
   within ~15s, then drop back down ~5 min after closing it.
+
+## 2026-11-30 (later still)
+- WORK-23 follow-up: product gallery download buttons. The public share page's own copy
+  ("Anyone with this link can view and download the selected photos") and STATUS.md both
+  described "download all" buttons that were never actually built — the admin gallery
+  page (`/admin/products/[id]/gallery`) only had Delete per image, and the public share
+  page (`/gallery/[link]`) only had zoom. Added `frontend/src/lib/downloadImages.ts`
+  (fetch-as-blob, since cross-origin Cloudinary/local URLs ignore `<a download>`'s
+  filename) and wired per-image download + a "Download selected" bulk button into the
+  admin gallery page, and per-image download + "Download all" into the public share page.
+  Checks: frontend typecheck clean.
+- Left: deploy; download one image and a multi-selection from both the admin gallery
+  page and a share link, confirm filenames and image content are correct.

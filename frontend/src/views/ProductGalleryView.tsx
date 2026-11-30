@@ -2,11 +2,13 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Copy, Loader2, Tag, Trash2, Upload, X } from "lucide-react";
+import toast from "react-hot-toast";
+import { ArrowLeft, Check, Copy, Download, Loader2, Tag, Trash2, Upload, X } from "lucide-react";
 import { useRequirePermission } from "@/controllers/useRequirePermission";
 import { useProductGallery } from "@/controllers/useProductGallery";
 import { IMAGE_ACCEPT } from "@/lib/imageUpload";
 import { toUploadUrl } from "@/lib/api";
+import { downloadImage, downloadImages, filenameFor } from "@/lib/downloadImages";
 import { Modal } from "@/components/ui/Modal";
 import { ProductGalleryImage } from "@/models";
 
@@ -55,6 +57,7 @@ export function ProductGalleryView({ productId }: ProductGalleryViewProps) {
     setTagFilter, toggleSelect, clearSelection, upload, updateTags, remove, createShareLink, closeShareLink,
   } = useProductGallery(productId);
   const [uploadTags, setUploadTags] = useState("");
+  const [isDownloadingSelected, setIsDownloadingSelected] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (isChecking || !isAllowed) {
@@ -69,6 +72,27 @@ export function ProductGalleryView({ productId }: ProductGalleryViewProps) {
     if (!files || files.length === 0) return;
     upload(Array.from(files), uploadTags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean));
     if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const onDownloadOne = (image: ProductGalleryImage, index: number) => {
+    downloadImage(toUploadUrl(image.url), filenameFor("gallery", index, image.url)).catch(() =>
+      toast.error("Failed to download image")
+    );
+  };
+
+  const onDownloadSelected = async () => {
+    const selected = images.filter((img) => selectedIds.has(img._id));
+    if (selected.length === 0) return;
+    setIsDownloadingSelected(true);
+    try {
+      await downloadImages(
+        selected.map((img, i) => ({ url: toUploadUrl(img.url), filename: filenameFor("gallery", i, img.url) }))
+      );
+    } catch {
+      toast.error("Failed to download some images");
+    } finally {
+      setIsDownloadingSelected(false);
+    }
   };
 
   return (
@@ -122,6 +146,15 @@ export function ProductGalleryView({ productId }: ProductGalleryViewProps) {
             </button>
             <button
               type="button"
+              onClick={onDownloadSelected}
+              disabled={isDownloadingSelected}
+              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-primary/5 disabled:opacity-50"
+            >
+              {isDownloadingSelected ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+              Download
+            </button>
+            <button
+              type="button"
               onClick={createShareLink}
               disabled={isCreatingLink}
               className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
@@ -139,7 +172,7 @@ export function ProductGalleryView({ productId }: ProductGalleryViewProps) {
         <div className="mt-8 text-sm text-muted">No extra photos yet — upload some above.</div>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-          {images.map((image) => {
+          {images.map((image, index) => {
             const selected = selectedIds.has(image._id);
             const isDeleting = deletingIds.has(image._id);
             return (
@@ -159,15 +192,25 @@ export function ProductGalleryView({ productId }: ProductGalleryViewProps) {
                   </span>
                 </button>
                 <TagEditor image={image} onUpdate={(tags) => updateTags(image._id, tags)} />
-                <button
-                  type="button"
-                  onClick={() => remove(image._id)}
-                  disabled={isDeleting}
-                  className="mt-1.5 inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700 disabled:opacity-50"
-                >
-                  {isDeleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
-                  {isDeleting ? "Deleting..." : "Delete"}
-                </button>
+                <div className="mt-1.5 flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onDownloadOne(image, index)}
+                    className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground"
+                  >
+                    <Download size={12} />
+                    Download
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => remove(image._id)}
+                    disabled={isDeleting}
+                    className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700 disabled:opacity-50"
+                  >
+                    {isDeleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                    {isDeleting ? "Deleting..." : "Delete"}
+                  </button>
+                </div>
               </div>
             );
           })}

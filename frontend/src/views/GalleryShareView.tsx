@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, ZoomIn } from "lucide-react";
+import toast from "react-hot-toast";
+import { Download, Loader2, X, ZoomIn } from "lucide-react";
 import { toUploadUrl } from "@/lib/api";
+import { downloadImage, downloadImages, filenameFor } from "@/lib/downloadImages";
 import { GalleryShareView as GalleryShareData } from "@/models";
 
 interface GalleryShareViewProps {
@@ -11,6 +13,30 @@ interface GalleryShareViewProps {
 
 export function GalleryShareView({ share }: GalleryShareViewProps) {
   const [zoomedIndex, setZoomedIndex] = useState<number | null>(null);
+  const [isDownloadingAll, setIsDownloadingAll] = useState(false);
+
+  const downloadOne = (index: number) => {
+    const image = share.images[index];
+    downloadImage(toUploadUrl(image.url), filenameFor(share.productName, index, image.url)).catch(() =>
+      toast.error("Failed to download image")
+    );
+  };
+
+  const downloadAll = async () => {
+    setIsDownloadingAll(true);
+    try {
+      await downloadImages(
+        share.images.map((img, i) => ({
+          url: toUploadUrl(img.url),
+          filename: filenameFor(share.productName, i, img.url),
+        }))
+      );
+    } catch {
+      toast.error("Failed to download some images");
+    } finally {
+      setIsDownloadingAll(false);
+    }
+  };
 
   useEffect(() => {
     if (zoomedIndex === null) return;
@@ -23,8 +49,21 @@ export function GalleryShareView({ share }: GalleryShareViewProps) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="text-xl font-semibold">{share.productName}</h1>
-      <p className="mt-1 text-sm text-muted">{share.images.length} photo{share.images.length === 1 ? "" : "s"} shared with you</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">{share.productName}</h1>
+          <p className="mt-1 text-sm text-muted">{share.images.length} photo{share.images.length === 1 ? "" : "s"} shared with you</p>
+        </div>
+        <button
+          type="button"
+          onClick={downloadAll}
+          disabled={isDownloadingAll}
+          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
+        >
+          {isDownloadingAll ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+          Download all
+        </button>
+      </div>
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
         {share.images.map((image, i) => (
@@ -40,6 +79,14 @@ export function GalleryShareView({ share }: GalleryShareViewProps) {
               <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-opacity duration-150 group-hover:bg-black/20 group-hover:opacity-100">
                 <ZoomIn size={28} className="text-white drop-shadow" />
               </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadOne(i)}
+              className="flex w-full items-center justify-center gap-1.5 border-t border-border py-1.5 text-xs text-muted hover:bg-primary/5 hover:text-foreground"
+            >
+              <Download size={12} />
+              Download
             </button>
           </div>
         ))}
