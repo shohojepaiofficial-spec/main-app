@@ -193,6 +193,23 @@ export const getAnalyticsOverview = async (req: AuthRequest, res: Response) => {
   });
 };
 
+// Admin/coadmin (analytics:manage) — "active now", polled every few seconds
+// by the dashboard widget rather than folded into getAnalyticsOverview,
+// since it needs a much shorter, fixed window (5 minutes) and no range
+// picker, and shouldn't re-run that endpoint's much heavier aggregation on
+// every poll tick.
+const ACTIVE_WINDOW_MS = 5 * 60 * 1000;
+
+export const getActiveVisitors = async (req: AuthRequest, res: Response) => {
+  validateControllerInput("getActiveVisitors", req);
+  const since = new Date(Date.now() - ACTIVE_WINDOW_MS);
+  const sessionIds = await AnalyticsEvent.distinct("sessionId", {
+    type: "page_view",
+    createdAt: { $gte: since },
+  });
+  res.json({ count: sessionIds.length });
+};
+
 // Shared by the count preview and the actual delete below, so what gets
 // counted is always exactly what gets deleted — no separate logic to drift
 // out of sync. `type` narrows to one event type ("page_view"/"product_click")

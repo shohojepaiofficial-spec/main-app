@@ -8,6 +8,13 @@ export const getAnalyticsOverview = async (
   return data;
 };
 
+// Distinct sessions with a page_view in the last 5 minutes — see server's
+// analyticsController.ts#getActiveVisitors. Meant to be polled.
+export const getActiveVisitors = async (): Promise<number> => {
+  const { data } = await api.get<{ count: number }>("/analytics/active");
+  return data.count;
+};
+
 // Admin only (not delegable — see server's analyticsRoutes.ts), from here
 // down. `type` narrows to one event type or is omitted for both; `before`
 // (an ISO date string) narrows to events older than that cutoff, or is

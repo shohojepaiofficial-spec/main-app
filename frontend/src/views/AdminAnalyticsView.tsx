@@ -8,6 +8,7 @@ import { Trash2 } from "lucide-react";
 import { useAuthController } from "@/controllers/useAuthController";
 import { useRequirePermission } from "@/controllers/useRequirePermission";
 import { useAdminAnalytics } from "@/controllers/useAdminAnalytics";
+import { useActiveVisitors } from "@/controllers/useActiveVisitors";
 import * as analyticsService from "@/services/analyticsService";
 import { confirmDialog } from "@/lib/confirm";
 import { formatCurrency } from "@/lib/currency";
@@ -196,6 +197,27 @@ function StatTile({ label, value }: { label: string; value: string | number }) {
     <div className="rounded-md border border-border bg-surface p-4">
       <p className="text-xs uppercase text-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold">{value}</p>
+    </div>
+  );
+}
+
+// "Active now" — sessions with a page_view in the last 5 minutes, polled
+// every 15s (see useActiveVisitors). A live status indicator, not a stat
+// tile among the range-scoped ones above, since it deliberately ignores the
+// range picker and never stops moving — the pulsing dot is a status-color
+// use (good/live), not a categorical series, so it's fine on its own.
+function ActiveVisitorsWidget() {
+  const { count } = useActiveVisitors();
+  return (
+    <div className="flex items-center gap-3 rounded-md border border-border bg-surface px-4 py-3">
+      <span className="relative flex h-2.5 w-2.5">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+      </span>
+      <div>
+        <p className="text-2xl font-semibold leading-none">{count ?? "–"}</p>
+        <p className="text-xs text-muted">Active now (last 5 min)</p>
+      </div>
     </div>
   );
 }
@@ -398,20 +420,23 @@ export function AdminAnalyticsView() {
     <main className="p-6">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Analytics</h1>
-        <div className="flex rounded-md border border-border bg-surface p-1">
-          {RANGE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => setRange(opt.value)}
-              className={`rounded px-3 py-1 text-xs font-medium ${
-                range === opt.value
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted hover:text-foreground"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <ActiveVisitorsWidget />
+          <div className="flex rounded-md border border-border bg-surface p-1">
+            {RANGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => setRange(opt.value)}
+                className={`rounded px-3 py-1 text-xs font-medium ${
+                  range === opt.value
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       <p className="mb-1 text-sm text-muted">

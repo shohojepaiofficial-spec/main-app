@@ -1692,3 +1692,15 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   primary-color line passes the dataviz palette validator.
 - Left: deploy; set `NEXT_PUBLIC_GA_MEASUREMENT_ID` in Vercel and confirm real-time
   visitors show in GA4; confirm the daily chart shows real data after a few days live.
+
+## 2026-11-30 (later)
+- WORK-27 follow-up: live "Active now" widget on `/admin/analytics` (both frontend and
+  server are actually hosted on Railway, not Vercel — corrected here). New
+  `GET /api/analytics/active` (`getActiveVisitors`, `analytics:manage`) counts distinct
+  `AnalyticsEvent.sessionId`s with a `page_view` in the last 5 minutes — a separate,
+  cheap query rather than folded into `getAnalyticsOverview`, since it's polled on its
+  own 15s interval (`controllers/useActiveVisitors.ts`) independent of the range picker.
+  Widget shown next to the range picker with a pulsing status dot. Checks: server/frontend
+  typecheck clean.
+- Left: deploy; open the storefront in another tab/device and watch the count tick up
+  within ~15s, then drop back down ~5 min after closing it.

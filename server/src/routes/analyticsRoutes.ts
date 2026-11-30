@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   trackEvent,
   getAnalyticsOverview,
+  getActiveVisitors,
   getAnalyticsEventCount,
   resetAnalyticsEvents,
 } from "../controllers/analyticsController";
@@ -24,6 +25,7 @@ const router = Router();
 
 router.post("/track", analyticsLimiter, optionalAuth, trackEvent);
 router.get("/overview", protect, authorize("analytics:manage"), getAnalyticsOverview);
+router.get("/active", protect, authorize("analytics:manage"), getActiveVisitors);
 // adminOnly, not authorize("analytics:manage") — deliberately not delegable
 // to coadmins. Viewing traffic numbers and permanently deleting them are
 // different orders of consequence; see docs/ARCHITECTURE.md.
