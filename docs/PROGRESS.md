@@ -1679,3 +1679,16 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   suite unchanged (same 2 pre-existing unrelated failures as before this change).
 - Left: deploy; set a few products' display order at `/admin/products` and confirm the shop
   page and homepage Featured section reorder accordingly.
+
+## 2026-11-30
+- WORK-27: Daily visitor trend + GA4 (2026-11-30). `/admin/analytics` now has a "Daily
+  visitors (last 30 days)" line chart (unique visitors/day, hover tooltip, table-view
+  toggle) above the existing stat tiles — a new `traffic.dailyVisitors` field on
+  `getAnalyticsOverview`, always the trailing 30 days regardless of the range picker
+  (same "always as of now" reasoning as products/users). Also added Google Analytics 4
+  (`lib/ga4.ts`, gated by `NEXT_PUBLIC_GA_MEASUREMENT_ID`), a direct `gtag.js` snippet in
+  `app/layout.tsx` independent of the existing GTM container — tracking only, no GA4
+  Data API pull into the dashboard. Checks: server/frontend typecheck clean; the single
+  primary-color line passes the dataviz palette validator.
+- Left: deploy; set `NEXT_PUBLIC_GA_MEASUREMENT_ID` in Vercel and confirm real-time
+  visitors show in GA4; confirm the daily chart shows real data after a few days live.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
@@ -247,6 +247,131 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+// A single-series trend — no legend needed (the section title already names
+// it), so the only job here is the line itself plus a hover crosshair and a
+// table fallback for anyone who can't read the chart visually.
+function DailyVisitorsChart({
+  data,
+}: {
+  data: { date: string; uniqueVisitors: number; pageViews: number }[];
+}) {
+  const gradientId = useId();
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [showTable, setShowTable] = useState(false);
+
+  if (data.length === 0) {
+    return <p className="text-sm text-muted">No visitor data yet.</p>;
+  }
+
+  const width = 600;
+  const height = 160;
+  const padding = 8;
+  const max = Math.max(...data.map((d) => d.uniqueVisitors), 1);
+  const stepX = data.length > 1 ? (width - padding * 2) / (data.length - 1) : 0;
+  const points = data.map((d, i) => ({
+    x: padding + i * stepX,
+    y: height - padding - (d.uniqueVisitors / max) * (height - padding * 2),
+    ...d,
+  }));
+  const pathD = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ");
+  const areaD = `${pathD} L${points[points.length - 1].x},${height - padding} L${points[0].x},${height - padding} Z`;
+  const hovered = hoverIndex !== null ? points[hoverIndex] : null;
+
+  return (
+    <div>
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="w-full"
+          onMouseLeave={() => setHoverIndex(null)}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * width;
+            const idx = stepX > 0 ? Math.round((x - padding) / stepX) : 0;
+            setHoverIndex(Math.min(Math.max(idx, 0), data.length - 1));
+          }}
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={areaD} fill={`url(#${gradientId})`} stroke="none" />
+          <path
+            d={pathD}
+            fill="none"
+            stroke="var(--color-primary)"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {hovered && (
+            <>
+              <line
+                x1={hovered.x}
+                x2={hovered.x}
+                y1={padding}
+                y2={height - padding}
+                stroke="var(--color-border)"
+                strokeWidth={1}
+              />
+              <circle
+                cx={hovered.x}
+                cy={hovered.y}
+                r={4}
+                fill="var(--color-primary)"
+                stroke="var(--color-surface)"
+                strokeWidth={2}
+              />
+            </>
+          )}
+        </svg>
+        {hovered && (
+          <div
+            className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-md border border-border bg-surface px-2 py-1 text-xs shadow-sm"
+            style={{ left: `${(hovered.x / width) * 100}%` }}
+          >
+            <p className="font-medium">{format(new Date(hovered.date), "PP")}</p>
+            <p className="text-muted">
+              {hovered.uniqueVisitors} visitor{hovered.uniqueVisitors === 1 ? "" : "s"} ·{" "}
+              {hovered.pageViews} view{hovered.pageViews === 1 ? "" : "s"}
+            </p>
+          </div>
+        )}
+      </div>
+      <button
+        onClick={() => setShowTable((v) => !v)}
+        className="mt-2 text-xs text-muted underline hover:text-foreground"
+      >
+        {showTable ? "Hide table" : "View as table"}
+      </button>
+      {showTable && (
+        <div className="mt-2 max-h-48 overflow-y-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="text-muted">
+                <th className="py-1 pr-3 font-medium">Date</th>
+                <th className="py-1 pr-3 font-medium">Unique visitors</th>
+                <th className="py-1 font-medium">Page views</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((d) => (
+                <tr key={d.date} className="border-t border-border">
+                  <td className="py-1 pr-3">{format(new Date(d.date), "PP")}</td>
+                  <td className="py-1 pr-3">{d.uniqueVisitors}</td>
+                  <td className="py-1">{d.pageViews}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // The two buckets that aren't an actual social platform — excluded when
 // rolling "visitors by source" up into a single "social visitors" number.
 const NON_SOCIAL_SOURCES = new Set(["Direct / App", "Other websites"]);
@@ -315,6 +440,10 @@ export function AdminAnalyticsView() {
             <StatTile label="Product clicks" value={overview.productClicks.total} />
             <StatTile label="Low stock" value={overview.products.lowStockCount} />
           </div>
+
+          <Section title="Daily visitors (last 30 days)">
+            <DailyVisitorsChart data={overview.traffic.dailyVisitors} />
+          </Section>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Section title="Products by category">

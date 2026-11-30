@@ -68,6 +68,7 @@ export const getAnalyticsOverview = async (req: AuthRequest, res: Response) => {
     totalProductClicks,
     topClickedProductsAgg,
     firstReferrerPerSession,
+    dailyVisitorsAgg,
   ] = await Promise.all([
     Product.countDocuments(),
     Product.aggregate([{ $group: { _id: null, total: { $sum: "$stock" } } }]),
@@ -108,7 +109,33 @@ export const getAnalyticsOverview = async (req: AuthRequest, res: Response) => {
       { $sort: { createdAt: 1 } },
       { $group: { _id: "$sessionId", referrer: { $first: "$referrer" } } },
     ]),
+    // Daily trend, always the last 30 days regardless of the selected
+    // `range` — a per-day breakdown of "today"/"7d" would mostly be empty or
+    // redundant bars, so this one chart intentionally ignores the picker,
+    // same reasoning as products/users always being "as of now" above.
+    AnalyticsEvent.aggregate<{ _id: string; pageViews: number; sessions: string[] }>([
+      {
+        $match: {
+          type: "page_view",
+          createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
+        },
+      },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+          pageViews: { $sum: 1 },
+          sessions: { $addToSet: "$sessionId" },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
   ]);
+
+  const dailyVisitors = dailyVisitorsAgg.map((d) => ({
+    date: d._id,
+    uniqueVisitors: d.sessions.length,
+    pageViews: d.pageViews,
+  }));
 
   const sourceCounts = new Map<string, number>();
   for (const { referrer } of firstReferrerPerSession) {
@@ -153,6 +180,7 @@ export const getAnalyticsOverview = async (req: AuthRequest, res: Response) => {
       uniqueVisitors: uniqueSessionIds.length,
       topRoutes: topRoutes.map((r) => ({ path: r._id as string, count: r.count as number })),
       bySource,
+      dailyVisitors,
     },
     productClicks: {
       total: totalProductClicks,

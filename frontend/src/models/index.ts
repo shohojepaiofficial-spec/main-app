@@ -646,6 +646,9 @@ export interface AnalyticsOverview {
     // page view carried — "Facebook", "WhatsApp", etc., or "Direct / App" /
     // "Other websites" for anything else. See server's utils/referrer.ts.
     bySource: { source: string; count: number }[];
+    // Always the last 30 days regardless of `range` — see server's
+    // analyticsController.ts#getAnalyticsOverview.
+    dailyVisitors: { date: string; uniqueVisitors: number; pageViews: number }[];
   };
   productClicks: {
     total: number;

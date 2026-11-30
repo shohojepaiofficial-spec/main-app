@@ -7,6 +7,7 @@ import { ChatButtons } from "@/views/ChatButtons";
 import { ConfirmDialog } from "@/views/ConfirmDialog";
 import { SITE_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
 import { GTM_ID, isGtmConfigured } from "@/lib/gtm";
+import { GA_MEASUREMENT_ID, isGaConfigured } from "@/lib/ga4";
 import { getSocialLinks } from "@/services/siteSettingsService";
 import "./globals.css";
 
@@ -77,6 +78,20 @@ export default async function RootLayout({
         <Script id="gtm-base" strategy="afterInteractive">
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`}
         </Script>
+      )}
+      {isGaConfigured() && (
+        // GA4's own gtag.js snippet — see lib/ga4.ts. Independent of the GTM
+        // block above; a store can run either, both, or neither.
+        <>
+          <Script
+            id="ga4-src"
+            strategy="afterInteractive"
+            src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+          />
+          <Script id="ga4-init" strategy="afterInteractive">
+            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_MEASUREMENT_ID}');`}
+          </Script>
+        </>
       )}
       <body
         className={`${inter.variable} ${jetbrainsMono.variable} ${fraunces.variable} antialiased`}
