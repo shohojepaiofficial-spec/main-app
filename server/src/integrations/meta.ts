@@ -24,8 +24,18 @@ export function isInstagramConfigured(): boolean {
 async function graphPost(path: string, params: Record<string, string>): Promise<{ id: string }> {
   const url = `${GRAPH_BASE}/${path}?${new URLSearchParams(params).toString()}`;
   const res = await fetch(url, { method: "POST" });
-  const data = (await res.json()) as { id: string; error?: { message?: string } };
+  const data = (await res.json()) as { id: string; error?: { message?: string; code?: number } };
   if (!res.ok) {
+    // Code 190 is Meta's generic "the access token is invalid/expired" —
+    // almost always means FACEBOOK_PAGE_ACCESS_TOKEN was a regular
+    // ~60-day token instead of a non-expiring System User one (see
+    // server/.env.example). Surfacing that up front saves re-discovering it
+    // from Meta's much vaguer raw message.
+    if (data?.error?.code === 190) {
+      throw new Error(
+        "Facebook/Instagram token expired — generate a non-expiring System User token (see FACEBOOK_PAGE_ACCESS_TOKEN in server/.env.example) and update it in Railway."
+      );
+    }
     throw new Error(data?.error?.message || `Meta Graph API error (${res.status})`);
   }
   return data;

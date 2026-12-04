@@ -1782,3 +1782,17 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
 - Left: deploy; as admin, create/edit a product-sourced ad, switch which
   product photo is used without uploading anything, and confirm the saved
   ad reflects the newly picked photo.
+
+## 2026-12-05 (follow-up 2)
+- Meta token expiry: `FACEBOOK_PAGE_ACCESS_TOKEN` generated the "quick" way
+  (Graph API Explorer / exchanged from a personal login) only lasts ~60
+  days, which is why it kept needing manual regeneration. `server/.env.example`
+  now documents the one-time fix instead — a Business Settings System User
+  token, which never expires. `integrations/meta.ts`'s `graphPost` now
+  detects Meta's error code 190 (expired/invalid token) and throws a message
+  pointing straight at that `.env.example` section instead of Meta's vague
+  raw error text; it surfaces as-is in the ad's Failed status on
+  `/admin/ads` with no other wiring needed.
+- Checks: server `tsc --noEmit` clean.
+- Left: deploy; generate a real System User token per the new `.env.example`
+  steps and set it as `FACEBOOK_PAGE_ACCESS_TOKEN` in Railway.
