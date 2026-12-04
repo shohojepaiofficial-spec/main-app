@@ -38,6 +38,12 @@ export function useAdminAds() {
     };
   }, []);
 
+  const update = async (id: string, input: adService.AdInput) => {
+    const updated = await adService.updateAd(id, input);
+    setAds((prev) => prev.map((a) => (a._id === id ? updated : a)));
+    return updated;
+  };
+
   const publish = async (id: string, platforms?: AdPlatform[]) => {
     setPublishingId(id);
     try {
@@ -64,5 +70,5 @@ export function useAdminAds() {
     }
   };
 
-  return { ads, isLoading, publishingId, deletingId, publish, remove, reload };
+  return { ads, isLoading, publishingId, deletingId, update, publish, remove, reload };
 }

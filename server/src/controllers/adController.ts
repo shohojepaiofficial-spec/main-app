@@ -40,6 +40,30 @@ const shapeAd = (ad: InstanceType<typeof Ad>) => ({
   createdAt: ad.createdAt,
 });
 
+// `preferredImage` is the admin's pick from the product's own `images`
+// (ProductPicker's thumbnail strip in the frontend) — only honoured when it
+// is actually one of that product's photos, so a client can't point an ad
+// at an arbitrary uploaded path belonging to someone else.
+async function fallbackProductImage(
+  sourceType: AdSourceType,
+  productId: string | undefined,
+  promoDoc: { product?: unknown } | null,
+  preferredImage?: string
+): Promise<string | undefined> {
+  const resolve = (images: string[] | undefined) =>
+    (preferredImage && images?.includes(preferredImage) ? preferredImage : images?.[0]);
+
+  if (sourceType === "product" && productId) {
+    const product = await Product.findById(productId).select("images");
+    return resolve(product?.images);
+  }
+  if (sourceType === "promotion" && promoDoc?.product) {
+    const product = await Product.findById(promoDoc.product as string).select("images");
+    return resolve(product?.images);
+  }
+  return undefined;
+}
+
 export const getAds = async (_req: AuthRequest, res: Response) => {
   const ads = await Ad.find()
     .sort({ createdAt: -1 })
@@ -59,6 +83,7 @@ export const createAd = async (req: AuthRequest, res: Response) => {
     caption,
     link,
     platforms: platformsRaw,
+    productImage,
   } = req.body as {
     title?: string;
     sourceType?: string;
@@ -70,6 +95,9 @@ export const createAd = async (req: AuthRequest, res: Response) => {
     caption?: string;
     link?: string;
     platforms?: string;
+    // Which of the linked product's `images` to use, from the
+    // ProductPicker's thumbnail strip — see fallbackProductImage.
+    productImage?: string;
   };
 
   if (!title?.trim() || !caption?.trim()) {
@@ -106,13 +134,7 @@ export const createAd = async (req: AuthRequest, res: Response) => {
   // the linked product's (or the promo's linked product's) first photo
   // rather than making the admin re-upload something already hosted.
   let image: string | undefined = file ? await storeUploadedFile(file) : undefined;
-  if (!image && sourceType === "product" && productId) {
-    const product = await Product.findById(productId).select("images");
-    image = product?.images[0];
-  } else if (!image && sourceType === "promotion" && promoDoc?.product) {
-    const product = await Product.findById(promoDoc.product).select("images");
-    image = product?.images[0];
-  }
+  if (!image) image = await fallbackProductImage(sourceType as AdSourceType, productId, promoDoc, productImage);
 
   if (platforms.includes("instagram") && !image) {
     return res.status(400).json({ message: "Instagram posts require an image" });
@@ -133,6 +155,127 @@ export const createAd = async (req: AuthRequest, res: Response) => {
   });
 
   res.status(201).json(shapeAd(ad));
+};
+
+// Editing is only meaningful before anything's gone out — once any
+// platform shows "posted", the real post is already live and this ad's
+// record is just history, same reasoning as why deleteAd won't touch a
+// product-borrowed image.
+function isEditable(ad: InstanceType<typeof Ad>): boolean {
+  return !ad.results.some((r) => r.status === "posted");
+}
+
+export const updateAd = async (req: AuthRequest, res: Response) => {
+  validateControllerInput("updateAd", req);
+  const ad = await Ad.findById(req.params.id);
+  if (!ad) return res.status(404).json({ message: "Ad not found" });
+  if (!isEditable(ad)) {
+    return res.status(400).json({ message: "This ad has already been posted and can no longer be edited" });
+  }
+
+  const file = req.file as Express.Multer.File | undefined;
+  const {
+    title,
+    sourceType,
+    productId,
+    promoCode: promoCodeInput,
+    caption,
+    link,
+    platforms: platformsRaw,
+    productImage,
+  } = req.body as {
+    title?: string;
+    sourceType?: string;
+    productId?: string;
+    promoCode?: string;
+    caption?: string;
+    link?: string;
+    platforms?: string;
+    productImage?: string;
+  };
+
+  if (!title?.trim() || !caption?.trim()) {
+    return res.status(400).json({ message: "Title and caption are required" });
+  }
+  if (sourceType !== "product" && sourceType !== "promotion" && sourceType !== "custom") {
+    return res.status(400).json({ message: "Invalid source type" });
+  }
+
+  let platforms: AdPlatform[] = [];
+  try {
+    const parsed = JSON.parse(platformsRaw || "[]");
+    if (!Array.isArray(parsed) || !parsed.every((p) => ALL_PLATFORMS.includes(p))) {
+      throw new Error("invalid");
+    }
+    platforms = parsed;
+  } catch {
+    return res.status(400).json({ message: "Invalid platforms list" });
+  }
+  if (platforms.length === 0) {
+    return res.status(400).json({ message: "Pick at least one platform" });
+  }
+
+  let promoDoc = null;
+  if (sourceType === "promotion") {
+    if (!isNonEmptyString(promoCodeInput)) {
+      return res.status(400).json({ message: "Pick a promo code" });
+    }
+    promoDoc = await PromoCode.findOne({ code: promoCodeInput.trim().toUpperCase() });
+    if (!promoDoc) return res.status(400).json({ message: "That promo code no longer exists" });
+  }
+
+  // Same before/after pattern as banner's updateBanner: upload the new
+  // image and resolve everything else first, and only delete the old
+  // (ad-owned) one once the save below has actually succeeded. A product
+  // source always re-resolves from that product's own images (honouring the
+  // admin's thumbnail pick) rather than keeping whatever was saved before —
+  // that's how switching the picked photo without uploading a new file
+  // takes effect.
+  let image: string | undefined;
+  let ownsImage = ad.ownsImage;
+  if (file) {
+    image = await storeUploadedFile(file);
+    ownsImage = true;
+  } else if (sourceType === "product") {
+    image = await fallbackProductImage("product", productId, null, productImage);
+    ownsImage = image === ad.image ? ad.ownsImage : false;
+  } else {
+    image = ad.image ?? (await fallbackProductImage(sourceType as AdSourceType, productId, promoDoc));
+    ownsImage = image === ad.image ? ad.ownsImage : false;
+  }
+
+  if (platforms.includes("instagram") && !image) {
+    return res.status(400).json({ message: "Instagram posts require an image" });
+  }
+
+  const previousImage = ad.ownsImage ? ad.image : undefined;
+  let updated: InstanceType<typeof Ad> | null;
+  try {
+    updated = await Ad.findByIdAndUpdate(
+      ad.id,
+      {
+        title: title.trim(),
+        sourceType: sourceType as AdSourceType,
+        product: sourceType === "product" ? productId : undefined,
+        promoCode: sourceType === "promotion" ? promoDoc?.id : undefined,
+        caption: caption.trim(),
+        image,
+        ownsImage,
+        link: link?.trim() || undefined,
+        platforms,
+        results: platforms.map((platform) => ({ platform, status: "pending" as AdPlatformStatus })),
+      },
+      { new: true, runValidators: true }
+    );
+  } catch (error) {
+    if (file && image) await deleteUploadedFile(image);
+    throw error;
+  }
+  if (!updated) return res.status(404).json({ message: "Ad not found" });
+
+  if (previousImage && previousImage !== updated.image) await deleteUploadedFile(previousImage);
+
+  res.json(shapeAd(updated));
 };
 
 // Attempts to (re-)post to each of the ad's platforms (or just the ones

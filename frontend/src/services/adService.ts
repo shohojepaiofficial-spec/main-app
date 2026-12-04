@@ -17,9 +17,12 @@ export interface AdInput {
   link?: string;
   platforms: AdPlatform[];
   image?: File | null;
+  // Which of the linked product's `images` to use — the ProductPicker's
+  // thumbnail strip. Ignored by the server unless sourceType is "product".
+  productImage?: string;
 }
 
-export const createAd = async (input: AdInput): Promise<Ad> => {
+function buildAdFormData(input: AdInput): FormData {
   const formData = new FormData();
   formData.append("title", input.title);
   formData.append("sourceType", input.sourceType);
@@ -29,8 +32,17 @@ export const createAd = async (input: AdInput): Promise<Ad> => {
   if (input.link) formData.append("link", input.link);
   formData.append("platforms", JSON.stringify(input.platforms));
   if (input.image) formData.append("image", input.image);
+  if (input.productImage) formData.append("productImage", input.productImage);
+  return formData;
+}
 
-  const { data } = await api.post<Ad>("/ads", formData);
+export const createAd = async (input: AdInput): Promise<Ad> => {
+  const { data } = await api.post<Ad>("/ads", buildAdFormData(input));
+  return data;
+};
+
+export const updateAd = async (id: string, input: AdInput): Promise<Ad> => {
+  const { data } = await api.patch<Ad>(`/ads/${id}`, buildAdFormData(input));
   return data;
 };
 

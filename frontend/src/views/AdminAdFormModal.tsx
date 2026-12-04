@@ -12,7 +12,7 @@ import { toUploadUrl } from "@/lib/api";
 import { formatCurrency } from "@/lib/currency";
 import { formatPromoDiscount } from "@/lib/promo";
 import { SITE_URL } from "@/lib/seo";
-import { AdPlatform, AdSourceType, AppliedPromo, Product } from "@/models";
+import { Ad, AdPlatform, AdSourceType, AppliedPromo, Product } from "@/models";
 
 function extractErrorMessage(err: unknown, fallback: string) {
   return (
@@ -144,24 +144,43 @@ function ProductPicker({
 
 interface AdFormProps {
   initialProduct: Product | null;
+  // Present only when reopening the drawer to edit a still-pending ad —
+  // switches the form into update mode (prefilled fields, PATCH on save).
+  editAd: Ad | null;
   onClose: () => void;
   onCreated: () => void;
+  onUpdated: (id: string, input: adService.AdInput) => Promise<Ad>;
 }
 
 // Mounted fresh (via the `key` in AdminAdFormModal below, and the fact that
 // it's only rendered at all while the drawer is open) every time the
 // drawer opens, so all its state starts from the right place with no reset
 // effect needed — same convention as ProductFormModal's ProductForm.
-function AdForm({ initialProduct, onClose, onCreated }: AdFormProps) {
-  const [sourceType, setSourceType] = useState<AdSourceType>("product");
+function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFormProps) {
+  const [sourceType, setSourceType] = useState<AdSourceType>(editAd?.sourceType ?? "product");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(initialProduct);
   const [activePromos, setActivePromos] = useState<AppliedPromo[]>([]);
-  const [selectedPromoCode, setSelectedPromoCode] = useState("");
-  const [title, setTitle] = useState(() => (initialProduct ? productAdCopy(initialProduct).title : ""));
-  const [caption, setCaption] = useState(() => (initialProduct ? productAdCopy(initialProduct).caption : ""));
-  const [link, setLink] = useState(() => (initialProduct ? productAdCopy(initialProduct).link : ""));
+  const [selectedPromoCode, setSelectedPromoCode] = useState(editAd?.promoCode?.code ?? "");
+  const [title, setTitle] = useState(() => editAd?.title ?? (initialProduct ? productAdCopy(initialProduct).title : ""));
+  const [caption, setCaption] = useState(() => editAd?.caption ?? (initialProduct ? productAdCopy(initialProduct).caption : ""));
+  const [link, setLink] = useState(() => editAd?.link ?? (initialProduct ? productAdCopy(initialProduct).link : ""));
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [platforms, setPlatforms] = useState<AdPlatform[]>([]);
+  // Which of the product's own `images` to use, picked from the thumbnail
+  // strip below — only meaningful while sourceType is "product". Defaults
+  // to the ad's current image if that's still one of this product's
+  // photos, otherwise the product's first photo.
+  const [selectedImage, setSelectedImage] = useState<string | undefined>(() => {
+    if (!initialProduct) return undefined;
+    if (editAd?.image && initialProduct.images.includes(editAd.image)) return editAd.image;
+    return initialProduct.images[0];
+  });
+  // The ad's current image for a promotion/custom source (no thumbnail
+  // picker there), kept so "has an image" stays true in edit mode even
+  // though nothing was re-uploaded this time.
+  const [existingImage, setExistingImage] = useState<string | undefined>(
+    editAd && editAd.sourceType !== "product" ? editAd.image : undefined
+  );
+  const [platforms, setPlatforms] = useState<AdPlatform[]>(editAd?.platforms ?? []);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -186,6 +205,7 @@ function AdForm({ initialProduct, onClose, onCreated }: AdFormProps) {
   // the admin can freely edit any of it afterwards.
   const onSelectProduct = (product: Product | null) => {
     setSelectedProduct(product);
+    setSelectedImage(product?.images[0]);
     if (!product) return;
     const copy = productAdCopy(product);
     setTitle(copy.title);
@@ -214,7 +234,8 @@ function AdForm({ initialProduct, onClose, onCreated }: AdFormProps) {
     );
   };
 
-  const hasImage = !!imageFile || (sourceType === "product" && !!selectedProduct?.images[0]);
+  const hasImage =
+    !!imageFile || (sourceType === "product" ? !!selectedImage : !!existingImage);
 
   const onSubmit = async () => {
     if (!title.trim() || !caption.trim()) {
@@ -238,23 +259,31 @@ function AdForm({ initialProduct, onClose, onCreated }: AdFormProps) {
       return;
     }
 
+    const input: adService.AdInput = {
+      title: title.trim(),
+      sourceType,
+      productId: sourceType === "product" ? selectedProduct?._id : undefined,
+      promoCode: sourceType === "promotion" ? selectedPromo?.code : undefined,
+      caption: caption.trim(),
+      link: link.trim() || undefined,
+      platforms,
+      image: imageFile,
+      productImage: sourceType === "product" ? selectedImage : undefined,
+    };
+
     setIsSubmitting(true);
     try {
-      await adService.createAd({
-        title: title.trim(),
-        sourceType,
-        productId: sourceType === "product" ? selectedProduct?._id : undefined,
-        promoCode: sourceType === "promotion" ? selectedPromo?.code : undefined,
-        caption: caption.trim(),
-        link: link.trim() || undefined,
-        platforms,
-        image: imageFile,
-      });
-      toast.success("Ad created");
-      onCreated();
+      if (editAd) {
+        await onUpdated(editAd._id, input);
+        toast.success("Ad updated");
+      } else {
+        await adService.createAd(input);
+        toast.success("Ad created");
+        onCreated();
+      }
       onClose();
     } catch (err) {
-      toast.error(extractErrorMessage(err, "Failed to create ad"));
+      toast.error(extractErrorMessage(err, editAd ? "Failed to update ad" : "Failed to create ad"));
     } finally {
       setIsSubmitting(false);
     }
@@ -272,6 +301,7 @@ function AdForm({ initialProduct, onClose, onCreated }: AdFormProps) {
                 onClick={() => {
                   setSourceType(opt.value);
                   setSelectedProduct(null);
+                  setSelectedImage(undefined);
                   setSelectedPromoCode("");
                 }}
                 className={`flex-1 rounded-md border px-3 py-1.5 text-xs font-medium ${
@@ -352,11 +382,37 @@ function AdForm({ initialProduct, onClose, onCreated }: AdFormProps) {
 
         <div>
           <label className="text-sm font-medium">Image</label>
-          {sourceType === "product" && selectedProduct?.images[0] && !imageFile && (
-            <p className="mt-1 text-xs text-muted">
-              Using this product&apos;s photo — upload one below to use something else instead.
-            </p>
+
+          {sourceType === "product" && selectedProduct && selectedProduct.images.length > 0 && !imageFile && (
+            <>
+              <p className="mt-1 text-xs text-muted">Pick which of this product&apos;s photos to use:</p>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {selectedProduct.images.map((src) => (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setSelectedImage(src)}
+                    className={`relative h-14 w-14 shrink-0 overflow-hidden rounded border-2 ${
+                      selectedImage === src ? "border-primary" : "border-transparent"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={toUploadUrl(src)} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-muted">Or upload a different photo below instead.</p>
+            </>
           )}
+
+          {existingImage && !imageFile && (
+            <div className="mt-1 flex items-center gap-2 rounded border border-border bg-background p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={toUploadUrl(existingImage)} alt="" className="h-10 w-10 rounded object-cover" />
+              <span className="text-xs text-muted">Current image — upload below to replace it.</span>
+            </div>
+          )}
+
           <input
             type="file"
             accept={IMAGE_ACCEPT}
@@ -369,6 +425,7 @@ function AdForm({ initialProduct, onClose, onCreated }: AdFormProps) {
                 return;
               }
               setImageFile(file);
+              if (file) setExistingImage(undefined);
             }}
             className="mt-1 text-sm"
           />
@@ -407,20 +464,33 @@ interface AdminAdFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: () => void;
+  onUpdated: (id: string, input: adService.AdInput) => Promise<Ad>;
   // Pre-fills the form with a product already picked — e.g. Manage
   // Products' "Create ad" shortcut.
   initialProduct?: Product | null;
+  // The still-pending ad being edited, if any — switches the form into
+  // update mode.
+  editAd?: Ad | null;
 }
 
-export function AdminAdFormModal({ isOpen, onClose, onCreated, initialProduct }: AdminAdFormModalProps) {
+export function AdminAdFormModal({
+  isOpen,
+  onClose,
+  onCreated,
+  onUpdated,
+  initialProduct,
+  editAd,
+}: AdminAdFormModalProps) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="New ad" widthClassName="max-w-lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={editAd ? "Edit ad" : "New ad"} widthClassName="max-w-lg">
       {isOpen && (
         <AdForm
-          key={initialProduct?._id ?? "new"}
+          key={editAd?._id ?? initialProduct?._id ?? "new"}
           initialProduct={initialProduct ?? null}
+          editAd={editAd ?? null}
           onClose={onClose}
           onCreated={onCreated}
+          onUpdated={onUpdated}
         />
       )}
     </Modal>

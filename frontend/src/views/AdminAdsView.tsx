@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { format } from "date-fns";
-import { Plus, Trash2, Send, RotateCw, CheckCircle2, XCircle, Loader2, Link2Off } from "lucide-react";
+import { Plus, Pencil, Trash2, Send, RotateCw, CheckCircle2, XCircle, Loader2, Link2Off } from "lucide-react";
 import { useRequirePermission } from "@/controllers/useRequirePermission";
 import { useAdminAds } from "@/controllers/useAdminAds";
 import { AdminAdFormModal } from "@/views/AdminAdFormModal";
@@ -39,17 +39,26 @@ function StatusPill({ status }: { status: AdPlatformStatus }) {
   );
 }
 
+// Editing only makes sense before anything's actually gone out — once any
+// platform shows "posted" the real post is already live, so the ad record
+// is just history from then on.
+function isEditableAd(ad: Ad) {
+  return !ad.results.some((r) => r.status === "posted");
+}
+
 function AdRow({
   ad,
   isPublishing,
   isDeleting,
   onPublish,
+  onEdit,
   onDelete,
 }: {
   ad: Ad;
   isPublishing: boolean;
   isDeleting: boolean;
   onPublish: (platforms?: AdPlatform[]) => void;
+  onEdit: () => void;
   onDelete: () => void;
 }) {
   return (
@@ -68,14 +77,25 @@ function AdRow({
           <p className="mt-1 line-clamp-2 text-xs text-muted">{ad.caption}</p>
           <p className="mt-1 text-[11px] text-muted">{format(new Date(ad.createdAt), "PPP p")}</p>
         </div>
-        <button
-          onClick={onDelete}
-          disabled={isDeleting}
-          aria-label={`Delete ${ad.title}`}
-          className="shrink-0 text-red-600 hover:text-red-700 disabled:opacity-50"
-        >
-          {isDeleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {isEditableAd(ad) && (
+            <button
+              onClick={onEdit}
+              aria-label={`Edit ${ad.title}`}
+              className="text-muted hover:text-primary"
+            >
+              <Pencil size={16} />
+            </button>
+          )}
+          <button
+            onClick={onDelete}
+            disabled={isDeleting}
+            aria-label={`Delete ${ad.title}`}
+            className="text-red-600 hover:text-red-700 disabled:opacity-50"
+          >
+            {isDeleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+          </button>
+        </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-3">
@@ -112,9 +132,10 @@ function AdRow({
 
 export function AdminAdsView() {
   const { isChecking, isAllowed } = useRequirePermission("ads:manage");
-  const { ads, isLoading, publishingId, deletingId, publish, remove, reload } = useAdminAds();
+  const { ads, isLoading, publishingId, deletingId, update, publish, remove, reload } = useAdminAds();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [initialProduct, setInitialProduct] = useState<Product | null>(null);
+  const [editAd, setEditAd] = useState<Ad | null>(null);
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -155,12 +176,24 @@ export function AdminAdsView() {
 
   const openBlankForm = () => {
     setInitialProduct(null);
+    setEditAd(null);
+    setIsFormOpen(true);
+  };
+
+  const openEditForm = async (ad: Ad) => {
+    setEditAd(ad);
+    setInitialProduct(null);
+    if (ad.sourceType === "product" && ad.product) {
+      const product = await productService.getProductById(ad.product._id);
+      setInitialProduct(product ?? null);
+    }
     setIsFormOpen(true);
   };
 
   const closeForm = () => {
     setIsFormOpen(false);
     setInitialProduct(null);
+    setEditAd(null);
   };
 
   const onDelete = async (ad: Ad) => {
@@ -203,6 +236,7 @@ export function AdminAdsView() {
               isPublishing={publishingId === ad._id}
               isDeleting={deletingId === ad._id}
               onPublish={(platforms) => publish(ad._id, platforms)}
+              onEdit={() => openEditForm(ad)}
               onDelete={() => onDelete(ad)}
             />
           ))}
@@ -213,7 +247,9 @@ export function AdminAdsView() {
         isOpen={isFormOpen}
         onClose={closeForm}
         onCreated={reload}
+        onUpdated={update}
         initialProduct={initialProduct}
+        editAd={editAd}
       />
     </main>
   );

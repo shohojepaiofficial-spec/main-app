@@ -1744,3 +1744,41 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   passes.
 - Left: deploy; create one link with the toggle on and one with it off, confirm download
   buttons and right-click-save behave accordingly on each.
+
+## 2026-12-05
+- WORK-28: edit for still-pending social media ads. `PATCH /api/ads/:id`
+  (`updateAd` in `adController.ts`) reuses `createAd`'s validation/image-fallback
+  logic (factored into `fallbackProductImage`), refuses with 400 if any platform
+  result on the ad is already `posted`, and re-sets every platform's result to
+  `pending` since the content changed. Image handling follows `updateBanner`'s
+  before/after pattern: a new upload always wins; otherwise the ad keeps its
+  current image, or re-resolves one from the linked product/promo if the source
+  changed and there wasn't one; an ad-owned image is only deleted after the
+  save succeeds and only if it was actually replaced.
+- Frontend: `AdminAdsView`'s list shows a pencil button on each ad with no
+  `posted` platform result, opening `AdminAdFormModal` in edit mode (prefilled
+  title/caption/link/platforms/source, product resolved via
+  `productService.getProductById` same as the existing "Create ad" shortcut from
+  Manage Products). The image field now shows the ad's current image with a
+  note to upload below to replace it, so Instagram's "requires an image" check
+  still passes without forcing a re-upload.
+- Checks: `tsc --noEmit` clean on both apps.
+- Left: deploy, edit a pending ad's fields and confirm it saves correctly;
+  confirm a posted ad shows no edit button.
+
+## 2026-12-05 (follow-up)
+- WORK-28 follow-up: image selection for product-sourced ads. Previously
+  createAd/updateAd always used `product.images[0]`; now the admin picks
+  from a thumbnail strip of the product's own `images` in `AdminAdFormModal`
+  (both create and edit), sent as a new `productImage` field. Server-side
+  `fallbackProductImage` only honours it when it's actually one of that
+  product's photos (can't be pointed at an arbitrary path); otherwise falls
+  back to the first image as before. A newly uploaded file still always
+  wins over any thumbnail pick, same as before. `updateAd` now always
+  re-resolves a product source's image from `productId`/`productImage`
+  rather than keeping the previously saved one, so switching the picked
+  photo without re-uploading actually takes effect.
+- Checks: `tsc --noEmit` clean on both apps.
+- Left: deploy; as admin, create/edit a product-sourced ad, switch which
+  product photo is used without uploading anything, and confirm the saved
+  ad reflects the newly picked photo.
