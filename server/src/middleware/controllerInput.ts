@@ -29,6 +29,7 @@ const fields: Record<string, string> = {
   createCategory: "name nameBn", updateCategory: "name nameBn removeImage", moveCategory: "direction",
   createStoreLocation: "name address phone mapUrl", updateStoreLocation: "name address phone mapUrl removeImages isActive", moveStoreLocation: "direction",
   createFaq: "question questionBn answer answerBn", updateFaq: "question questionBn answer answerBn isActive", moveFaq: "direction",
+  updateLegalPage: "title content", resetLegalPage: "",
   submitContactMessage: "name email subject message", markMessageRead: "isRead",
 };
 const numeric = new Set(["rating", "value", "cityId", "zoneId", "areaId", "weightKg"]);

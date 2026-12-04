@@ -4,6 +4,8 @@ import { FileText } from "lucide-react";
 import { SITE_NAME } from "@/lib/seo";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { getStoreCity } from "@/services/configService";
+import { getLegalPage } from "@/services/legalPageService";
+import { LegalPageContent } from "@/views/LegalPageContent";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -13,15 +15,18 @@ export const metadata: Metadata = {
 const LAST_UPDATED = "September 15, 2026";
 
 export default async function TermsPage() {
-  const STORE_CITY = await getStoreCity();
+  const [STORE_CITY, customPage] = await Promise.all([getStoreCity(), getLegalPage("terms")]);
   return (
     <main className="mx-auto max-w-3xl px-6 pb-16 pt-[calc(var(--navbar-height)+2rem)]">
       <div className="mb-2 flex items-center gap-3">
         <FileText size={24} className="text-primary" />
-        <h1 className="text-2xl font-semibold">Terms of Service</h1>
+        <h1 className="text-2xl font-semibold">{customPage?.title ?? "Terms of Service"}</h1>
       </div>
-      <p className="mb-6 text-xs text-muted">Last updated: {LAST_UPDATED}</p>
+      {!customPage && <p className="mb-6 text-xs text-muted">Last updated: {LAST_UPDATED}</p>}
 
+      {customPage ? (
+        <LegalPageContent page={customPage} />
+      ) : (
       <div className="flex flex-col gap-6 text-sm text-muted">
         <section>
           <p>
@@ -142,6 +147,7 @@ export default async function TermsPage() {
           </p>
         </section>
       </div>
+      )}
     </main>
   );
 }

@@ -13,6 +13,7 @@ export const ALL_PERMISSIONS = [
   "translations:manage",
   "locations:manage",
   "faq:manage",
+  "pages:manage",
 ] as const;
 export type Permission = (typeof ALL_PERMISSIONS)[number];
 
@@ -29,6 +30,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "translations:manage": "Edit Bangla translations",
   "locations:manage": "Manage store locations",
   "faq:manage": "Manage FAQs",
+  "pages:manage": "Manage legal pages",
 };
 
 export type UserRole = "user" | "coadmin" | "admin";
@@ -211,6 +213,23 @@ export interface Faq {
   answerBn?: string;
   order: number;
   isActive: boolean;
+}
+
+// A storefront policy page (Shipping & Delivery, Returns & Exchanges,
+// Privacy Policy, Terms of Service), managed at /admin/legal-pages. A fixed
+// set of four slugs — no add/delete/reorder like Faq.
+export const LEGAL_PAGE_SLUGS = ["shipping", "returns", "privacy", "terms"] as const;
+export type LegalPageSlug = (typeof LEGAL_PAGE_SLUGS)[number];
+
+export interface LegalPage {
+  slug: LegalPageSlug;
+  title: string;
+  content: string;
+  // Present only from the staff-only "all four" endpoint — true once an
+  // admin has saved their own content for this page, false while it's
+  // still showing the site's built-in default copy.
+  isCustomized?: boolean;
+  updatedAt?: string;
 }
 
 export interface Review {
@@ -727,7 +746,7 @@ export interface CampaignAudiencePreview {
 // Admin change history (GET /api/audit-logs, full admin only).
 export const AUDIT_ENTITY_TYPES = [
   "product", "banner", "order", "user", "promo", "ad", "campaign",
-  "message", "review", "translation", "analytics", "account", "return", "category", "popup", "settings",
+  "message", "review", "translation", "analytics", "account", "return", "category", "popup", "settings", "storeLocation", "faq", "legalPage",
 ] as const;
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
 

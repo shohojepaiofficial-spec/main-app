@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { SITE_NAME } from "@/lib/seo";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { getLegalPage } from "@/services/legalPageService";
+import { LegalPageContent } from "@/views/LegalPageContent";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -11,15 +13,19 @@ export const metadata: Metadata = {
 
 const LAST_UPDATED = "September 15, 2026";
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const customPage = await getLegalPage("privacy");
   return (
     <main className="mx-auto max-w-3xl px-6 pb-16 pt-[calc(var(--navbar-height)+2rem)]">
       <div className="mb-2 flex items-center gap-3">
         <ShieldCheck size={24} className="text-primary" />
-        <h1 className="text-2xl font-semibold">Privacy Policy</h1>
+        <h1 className="text-2xl font-semibold">{customPage?.title ?? "Privacy Policy"}</h1>
       </div>
-      <p className="mb-6 text-xs text-muted">Last updated: {LAST_UPDATED}</p>
+      {!customPage && <p className="mb-6 text-xs text-muted">Last updated: {LAST_UPDATED}</p>}
 
+      {customPage ? (
+        <LegalPageContent page={customPage} />
+      ) : (
       <div className="flex flex-col gap-6 text-sm text-muted">
         <section>
           <p>
@@ -147,6 +153,7 @@ export default function PrivacyPage() {
           </p>
         </section>
       </div>
+      )}
     </main>
   );
 }

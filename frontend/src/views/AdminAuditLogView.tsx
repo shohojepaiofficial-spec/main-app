@@ -31,6 +31,9 @@ const ENTITY_LABELS: Record<AuditEntityType, string> = {
   category: "Category",
   popup: "Popup",
   settings: "Site settings",
+  storeLocation: "Store location",
+  faq: "FAQ",
+  legalPage: "Legal page",
 };
 
 const ACTION_LABELS: Record<AuditAction, string> = {

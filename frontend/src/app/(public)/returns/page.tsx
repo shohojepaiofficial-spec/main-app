@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { getLegalPage } from "@/services/legalPageService";
+import { LegalPageContent } from "@/views/LegalPageContent";
 
 const title = "Returns & Exchanges";
 const description =
@@ -21,14 +23,18 @@ export const metadata: Metadata = {
   twitter: { title, description, images: ["/og-image.png"] },
 };
 
-export default function ReturnsPage() {
+export default async function ReturnsPage() {
+  const customPage = await getLegalPage("returns");
   return (
     <main className="mx-auto max-w-3xl px-6 pb-16 pt-[calc(var(--navbar-height)+2rem)]">
       <div className="mb-6 flex items-center gap-3">
         <RotateCcw size={24} className="text-primary" />
-        <h1 className="text-2xl font-semibold">Returns & Exchanges</h1>
+        <h1 className="text-2xl font-semibold">{customPage?.title ?? "Returns & Exchanges"}</h1>
       </div>
 
+      {customPage ? (
+        <LegalPageContent page={customPage} />
+      ) : (
       <div className="flex flex-col gap-6 text-sm text-muted">
         <section>
           <h2 className="mb-1 text-base font-semibold text-foreground">Return window</h2>
@@ -98,6 +104,7 @@ export default function ReturnsPage() {
           </p>
         </section>
       </div>
+      )}
     </main>
   );
 }

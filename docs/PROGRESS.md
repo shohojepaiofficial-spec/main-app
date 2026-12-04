@@ -1796,3 +1796,41 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
 - Checks: server `tsc --noEmit` clean.
 - Left: deploy; generate a real System User token per the new `.env.example`
   steps and set it as `FACEBOOK_PAGE_ACCESS_TOKEN` in Railway.
+
+## 2026-12-05 (follow-up 3)
+- WORK-29: Legal pages moved from hardcoded frontend code to the dashboard.
+  New `server/src/models/LegalPage.ts` (fixed slugs `shipping`/`returns`/
+  `privacy`/`terms`, no add/delete/reorder — unlike Faq/StoreLocation these
+  four pages always exist, they're just "customized" or not).
+  `legalPageController.ts` follows the Faq/SitePopup conventions:
+  `getLegalPage` (public, by slug, `null` if not customized),
+  `getAllLegalPages` (staff, always all four with an `isCustomized` flag),
+  `updateLegalPage` (upsert), `resetLegalPage` (deletes the override doc,
+  not a real "page delete" from the admin's perspective). New delegable
+  `pages:manage` permission (server `utils/permissions.ts` + frontend
+  `models/index.ts`, kept in sync per convention), new `legalPage` audit
+  entity type (`AuditLog.ts` + `auditLog.ts`'s `TRACKED_FIELDS` +
+  `AdminAuditLogView.tsx`'s label map) — also backfilled the pre-existing
+  gap where `storeLocation`/`faq` were missing from the frontend's
+  `AUDIT_ENTITY_TYPES`/label map, noticed while adding this one.
+- Frontend: `/admin/legal-pages` (new `AdminLegalPagesView`/
+  `useAdminLegalPages`/`legalPageService`) lists all four pages as simple
+  title+content text boxes (plain free text, not rich text/markdown — same
+  whitespace-pre-line convention as the Site Popup message and FAQ
+  answers), each with its own Save and a conditional "Reset to default".
+  Added `/admin/legal-pages` to the sidebar (Marketing group) gated by
+  `pages:manage`, and `"legal-pages"` to the storefront proxy's route
+  allowlist (`app/api/backend/[...path]/route.ts`) — forgetting that one
+  would have made every request silently 404 for logged-in browser use even
+  though SSR (which calls the backend directly) would have worked fine.
+- The four public pages (`shipping`/`returns`/`privacy`/`terms`) now fetch
+  their slug's customization server-side and render it via a shared
+  `LegalPageContent` component when present; the original hardcoded JSX for
+  each page is kept completely unchanged as the fallback when nobody has
+  customized that page yet, so nothing visible changes until an admin
+  actually saves something.
+- Checks: `tsc --noEmit` clean on both apps. Not run through a browser.
+- Left: deploy; as admin, customize one page at `/admin/legal-pages` and
+  confirm the live page shows it; Reset it and confirm the original
+  hardcoded copy returns; confirm a non-admin/coadmin without `pages:manage`
+  can't see the new sidebar link or hit the staff endpoints.

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Truck } from "lucide-react";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { getStoreCity } from "@/services/configService";
+import { getLegalPage } from "@/services/legalPageService";
+import { LegalPageContent } from "@/views/LegalPageContent";
 
 export const metadata: Metadata = {
   title: "Shipping & Delivery",
@@ -11,14 +13,17 @@ export const metadata: Metadata = {
 };
 
 export default async function ShippingPage() {
-  const STORE_CITY = await getStoreCity();
+  const [STORE_CITY, customPage] = await Promise.all([getStoreCity(), getLegalPage("shipping")]);
   return (
     <main className="mx-auto max-w-3xl px-6 pb-16 pt-[calc(var(--navbar-height)+2rem)]">
       <div className="mb-6 flex items-center gap-3">
         <Truck size={24} className="text-primary" />
-        <h1 className="text-2xl font-semibold">Shipping & Delivery</h1>
+        <h1 className="text-2xl font-semibold">{customPage?.title ?? "Shipping & Delivery"}</h1>
       </div>
 
+      {customPage ? (
+        <LegalPageContent page={customPage} />
+      ) : (
       <div className="flex flex-col gap-6 text-sm text-muted">
         <section>
           <h2 className="mb-1 text-base font-semibold text-foreground">Delivery zones</h2>
@@ -84,6 +89,7 @@ export default async function ShippingPage() {
           </p>
         </section>
       </div>
+      )}
     </main>
   );
 }

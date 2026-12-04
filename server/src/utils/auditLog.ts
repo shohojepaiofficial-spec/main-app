@@ -31,6 +31,7 @@ const TRACKED_FIELDS: Record<AuditEntityType, readonly string[]> = {
   settings: ["social", "emailRouting", "contact"],
   storeLocation: ["name", "address", "phone", "mapUrl", "order", "isActive", "images"],
   faq: ["question", "questionBn", "answer", "answerBn", "order", "isActive"],
+  legalPage: ["title", "content"],
 };
 
 const SENSITIVE_KEY = /password|secret|token|credential|authorization|backup.?code|private.?key/i;
