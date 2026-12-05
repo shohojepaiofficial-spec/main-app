@@ -38,10 +38,10 @@ export const submitContactMessage = async (req: Request, res: Response) => {
     message: message.trim(),
   });
 
-  // Site Settings dashboard can redirect this to a specific mailbox (e.g. a
-  // Namecheap Private Email address dedicated to customer messages); falls
-  // back to the env default when that hasn't been set.
-  const notifyEmail = (await getContactNotifyEmail()) || process.env.CONTACT_EMAIL;
+  // Site Settings dashboard (Email routing > Contact-form messages) picks
+  // which mailbox this goes to — dashboard-only, no env fallback, so this
+  // only ever lands in a mailbox the store owner actually chose to check.
+  const notifyEmail = await getContactNotifyEmail();
   if (notifyEmail) {
     // Anyone on the internet can submit this form — name/subject/message are
     // attacker-controlled, so they're HTML-escaped before going into the
@@ -53,6 +53,9 @@ export const submitContactMessage = async (req: Request, res: Response) => {
       subject: `New contact message: ${subject.trim()}`,
       html: `<p><strong>From:</strong> ${escapeHtml(name.trim())} (${escapeHtml(email.trim())})</p><p>${escapeHtml(message.trim()).replace(/\n/g, "<br/>")}</p>`,
       text: `From: ${name.trim()} (${email.trim()})\n\n${message.trim()}`,
+      // So hitting "reply" in the mailbox replies to the customer directly,
+      // not back to our own from-address.
+      replyTo: email.trim(),
     }).catch((err) => console.error("Contact notification email failed:", err.message));
   }
 
@@ -62,8 +65,9 @@ export const submitContactMessage = async (req: Request, res: Response) => {
 
 // Admin inbox (messages:manage) — from here down. There was previously
 // nowhere to actually read a submitted message other than the best-effort
-// CONTACT_EMAIL notification, which doesn't arrive at all until real mail
-// provider credentials exist (see docs/ARCHITECTURE.md).
+// notify-email above, which doesn't arrive at all until both a mail
+// provider and a dashboard "Contact-form messages" address exist (see
+// docs/ARCHITECTURE.md).
 export const getContactMessages = async (_req: AuthRequest, res: Response) => {
   const messages = await ContactMessage.find().sort({ createdAt: -1 });
   res.json(messages);

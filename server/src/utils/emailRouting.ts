@@ -20,8 +20,11 @@ export async function getEmailFrom(purpose: EmailPurpose): Promise<string | unde
   return name ? `${name} <${address}>` : address;
 }
 
-// Where a contact-form submission notification is sent — falls back to
-// CONTACT_EMAIL env at the call site when this isn't set.
+// Where a contact-form submission notification is sent. Dashboard-only, on
+// purpose — no env-var fallback (unlike getEmailFrom's EMAIL_FROM fallback),
+// since this is an inbox the store owner picks and expects to actually
+// check, not a sending identity that needs some default to keep the app
+// working out of the box.
 export async function getContactNotifyEmail(): Promise<string | undefined> {
   const settings = await SiteSettings.findOne({ key: "site" }).select("emailRouting").lean();
   return settings?.emailRouting?.contact || undefined;

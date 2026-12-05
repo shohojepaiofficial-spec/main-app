@@ -22,11 +22,15 @@ interface SendEmailOptions {
   // "marketing" for campaign sends. Falls back to EMAIL_FROM when the
   // dashboard hasn't set one for this purpose.
   purpose?: EmailPurpose;
+  // Where a reply to this email should land — e.g. the contact-form
+  // submitter's own address, so clicking "reply" in the mailbox goes back
+  // to the customer instead of to our own from-address.
+  replyTo?: string;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function postToResend({ to, subject, html, text, purpose = "transactional" }: SendEmailOptions): Promise<void> {
+async function postToResend({ to, subject, html, text, purpose = "transactional", replyTo }: SendEmailOptions): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = (await getEmailFrom(purpose)) || process.env.EMAIL_FROM;
   if (!apiKey || !from) {
@@ -39,7 +43,7 @@ async function postToResend({ to, subject, html, text, purpose = "transactional"
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from, to, subject, html, ...(text ? { text } : {}) }),
+    body: JSON.stringify({ from, to, subject, html, ...(text ? { text } : {}), ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
 
   if (!res.ok) {

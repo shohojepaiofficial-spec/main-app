@@ -1863,3 +1863,23 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   the order set; confirm Reset also removes the uploaded image from
   Cloudinary/`/uploads`; confirm the index list still loads fast with all
   four pages customized.
+
+### 2026-12-05: Contact-form email routing fixes (WORK-22 follow-up)
+- User reported two issues with the previous email-routing setup (unable to
+  verify against production/local Mongo, account currently suspended):
+  replying to a contact-form notification sent the reply back to our own
+  from-address instead of the customer, and the contact notify address could
+  silently come from a `CONTACT_EMAIL` env var rather than only the mailbox
+  actually chosen on `/admin/settings`.
+- Fix: `sendEmail` (`server/src/utils/sendEmail.ts`) now accepts an optional
+  `replyTo`, forwarded to Resend as `reply_to`; `contactController.ts`'s
+  notification email sets it to the submitter's own address.
+- Fix: `getContactNotifyEmail` (`server/src/utils/emailRouting.ts`) no longer
+  falls back to `process.env.CONTACT_EMAIL` — `emailRouting.contact` is now
+  dashboard-only, same as the user asked ("only use the mail that's assigned
+  in the dashboard"), unlike `getEmailFrom`'s `EMAIL_FROM` fallback which
+  stays (that one's a sending identity needed to keep the app working before
+  any dashboard config exists, not an inbox the owner is expected to check).
+- Left: deploy; submit the contact form and confirm the notification only
+  arrives once `/admin/settings` has a Contact-form messages address set,
+  and that replying to it goes to the customer, not to the from-address.
