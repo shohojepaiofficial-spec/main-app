@@ -29,12 +29,25 @@ const fields: Record<string, string> = {
   createCategory: "name nameBn", updateCategory: "name nameBn removeImage", moveCategory: "direction",
   createStoreLocation: "name address phone mapUrl", updateStoreLocation: "name address phone mapUrl removeImages isActive", moveStoreLocation: "direction",
   createFaq: "question questionBn answer answerBn", updateFaq: "question questionBn answer answerBn isActive", moveFaq: "direction",
-  updateLegalPage: "title content", resetLegalPage: "",
+  updateLegalPage: "title blocks", resetLegalPage: "",
   submitContactMessage: "name email subject message", markMessageRead: "isRead",
 };
 const numeric = new Set(["rating", "value", "cityId", "zoneId", "areaId", "weightKg"]);
 const booleans = new Set(["isRead", "sms", "confirmMismatch", "showOnSite", "allowDownload"]);
 const strings = z.string().max(32_768);
+
+// Shape only — legalPageController#normalizeBlocks still enforces which
+// fields are actually required per block type and the href/url safety rule.
+const legalBlockInput = z
+  .object({
+    type: z.enum(["text", "image", "button"]),
+    text: z.string().max(5_000).optional(),
+    url: z.string().max(500).optional(),
+    alt: z.string().max(200).optional(),
+    label: z.string().max(80).optional(),
+    href: z.string().max(500).optional(),
+  })
+  .strict();
 
 const siteSettingsInput = z.object({
   social: z.object({
@@ -91,6 +104,7 @@ export function validateControllerInput(name: string, req: Request) {
     if (field === "ids" || field === "imageIds") schema = z.array(objectId).min(1).max(100);
     if (field === "removeImages") schema = z.union([z.string().max(500), z.array(z.string().max(500)).max(30)]);
     if (field === "mapUrl" || field === "phone") schema = z.string().max(500);
+    if (field === "blocks") schema = z.array(legalBlockInput).min(1).max(50);
     // Comma-separated on the multipart upload (uploadGalleryImages), an
     // array on the JSON tag-edit endpoint (updateGalleryImageTags) — same
     // body key, two call sites, so both shapes are accepted here.

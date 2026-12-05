@@ -89,7 +89,7 @@ export default async function Home() {
       <FeaturedProducts products={featuredProducts} isFallback={isFallback} />
       <TrustBadges storeCity={storeCity} />
       <StoreStatsSection stats={visibleStats(stats)} />
-      <FAQSection storeCity={storeCity} faqs={faqs} />
+      <FAQSection faqs={faqs} />
     </main>
   );
 }

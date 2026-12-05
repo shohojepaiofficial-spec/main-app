@@ -221,13 +221,34 @@ export interface Faq {
 export const LEGAL_PAGE_SLUGS = ["shipping", "returns", "privacy", "terms"] as const;
 export type LegalPageSlug = (typeof LEGAL_PAGE_SLUGS)[number];
 
+// A page's content is an ordered list of blocks — not just one free-text
+// field — so a page can mix paragraphs with an image or a CTA button.
+export type LegalBlockType = "text" | "image" | "button";
+export interface LegalBlock {
+  type: LegalBlockType;
+  text?: string; // text block
+  url?: string; // image block (an uploaded image's URL)
+  alt?: string; // image block
+  label?: string; // button block
+  href?: string; // button block
+}
+
+// The lightweight shape used by /admin/legal-pages' index list — no block
+// content, so loading it never has to pull in every page's images at once.
+export interface LegalPageSummary {
+  slug: LegalPageSlug;
+  title: string;
+  isCustomized?: boolean;
+  updatedAt?: string;
+}
+
 export interface LegalPage {
   slug: LegalPageSlug;
   title: string;
-  content: string;
-  // Present only from the staff-only "all four" endpoint — true once an
-  // admin has saved their own content for this page, false while it's
-  // still showing the site's built-in default copy.
+  blocks: LegalBlock[];
+  // Present only from the staff-only edit endpoint — true once an admin has
+  // saved their own content for this page, false while it's still showing
+  // the site's built-in default copy.
   isCustomized?: boolean;
   updatedAt?: string;
 }

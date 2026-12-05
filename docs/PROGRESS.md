@@ -1834,3 +1834,32 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   confirm the live page shows it; Reset it and confirm the original
   hardcoded copy returns; confirm a non-admin/coadmin without `pages:manage`
   can't see the new sidebar link or hit the staff endpoints.
+
+## 2026-12-05 (legal pages: block content + per-page editing)
+- `LegalPage.content` (one free-text field) replaced with `LegalPage.blocks`
+  (an ordered array of `text`/`image`/`button` entries) — a page can now mix
+  paragraphs with an image or a CTA button, not just plain text. Button/image
+  links reuse `bannerController#isSafeBannerHref` (page path or `https://`
+  only); images go through the same `storeUploadedFile`/Cloudinary pipeline
+  as every other upload (`POST /api/legal-pages/:slug/image`). Saving a page
+  deletes any image dropped from its blocks; resetting a page deletes all of
+  them, same cleanup convention as `SitePopup`'s single image.
+- `/admin/legal-pages` was one page loading all four pages' full editors
+  (and now would've loaded all their images) at once — this was the reported
+  lag. Split in two: `GET /api/legal-pages` now returns only
+  `{slug, title, isCustomized, updatedAt}` for the index list; a new
+  `GET /api/legal-pages/:slug/edit` returns one page's full blocks for its
+  own screen at `/admin/legal-pages/[slug]`. Editing one page never loads
+  the other three's content.
+- `views/LegalPageContent.tsx` (the public `/shipping`, `/returns`,
+  `/privacy`, `/terms` pages) now renders the block list in order instead of
+  one `whitespace-pre-line` string.
+- Checks: `tsc --noEmit` clean on both apps, `eslint` clean on every new/edited
+  frontend file, backend `vitest run` (638 tests) still green, frontend
+  `next build` succeeds with the new `/admin/legal-pages/[slug]` route.
+  Not yet checked through a browser.
+- Left: deploy; add an image and a button block to a page from
+  `/admin/legal-pages/[slug]` and confirm both render on the live page in
+  the order set; confirm Reset also removes the uploaded image from
+  Cloudinary/`/uploads`; confirm the index list still loads fast with all
+  four pages customized.
