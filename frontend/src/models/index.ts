@@ -489,6 +489,15 @@ export interface RailwayUsageResponse {
   usage: RailwayUsage | null;
 }
 
+// MongoDB storage in use — full admin only, see server's
+// dbStatsController#getDbUsage. Bytes.
+export interface DbUsage {
+  dataSize: number;
+  storageSize: number;
+  indexSize: number;
+  totalSize: number;
+}
+
 export interface OrderStats {
   pendingCount: number;
   totalOrders: number;

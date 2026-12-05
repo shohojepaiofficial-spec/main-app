@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ClipboardList, Boxes, AlertTriangle, Wallet, ArrowRight, MessageSquare, Server } from "lucide-react";
+import { ClipboardList, Boxes, AlertTriangle, Wallet, ArrowRight, MessageSquare, Server, Database } from "lucide-react";
 import { useAuthController } from "@/controllers/useAuthController";
 import { useSmsBalance } from "@/controllers/useSmsBalance";
 import { useRailwayUsage } from "@/controllers/useRailwayUsage";
+import { useDbUsage } from "@/controllers/useDbUsage";
 import * as orderService from "@/services/orderService";
 import * as productService from "@/services/productService";
 import { formatCurrency } from "@/lib/currency";
@@ -14,6 +15,12 @@ import { OrderStats, ProductStats } from "@/models";
 // Railway bills in USD, unlike the rest of this store (Taka) — formatCurrency
 // would mislabel the amount with the wrong symbol.
 const formatUsd = (amount: number) => `$${amount.toFixed(2)}`;
+
+// Atlas's free M0 tier caps a cluster at 512MB (storage + indexes) — the
+// threshold the dashboard warns against, since there's no API to ask Atlas
+// for the plan's actual limit from inside the app.
+const ATLAS_FREE_TIER_LIMIT_BYTES = 512 * 1024 * 1024;
+const formatMb = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
 function StatTile({
   label,
@@ -55,6 +62,7 @@ export function AdminDashboardOverview() {
 
   const { smsBalance, hasError: smsBalanceError } = useSmsBalance(canSeeOrders);
   const { railwayUsage, hasError: railwayUsageError } = useRailwayUsage(isAdmin);
+  const { dbUsage, hasError: dbUsageError } = useDbUsage(isAdmin);
 
   const [orderStats, setOrderStats] = useState<OrderStats | null>(null);
   const [productStats, setProductStats] = useState<ProductStats | null>(null);
@@ -198,6 +206,23 @@ export function AdminDashboardOverview() {
                       ? `This period's usage: ${formatUsd(railwayUsage.usage.currentUsage)}`
                       : undefined
                   }
+                />
+                <StatTile
+                  label="Database storage"
+                  value={
+                    dbUsageError
+                      ? "Unavailable"
+                      : !dbUsage
+                        ? "…"
+                        : formatMb(dbUsage.totalSize)
+                  }
+                  Icon={Database}
+                  tone={
+                    dbUsageError || (dbUsage?.totalSize ?? 0) > ATLAS_FREE_TIER_LIMIT_BYTES * 0.9
+                      ? "warning"
+                      : undefined
+                  }
+                  hint={dbUsage ? `Data: ${formatMb(dbUsage.dataSize)} · Indexes: ${formatMb(dbUsage.indexSize)}` : undefined}
                 />
               </div>
             </div>
