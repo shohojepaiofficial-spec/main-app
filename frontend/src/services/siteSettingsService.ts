@@ -1,40 +1,34 @@
 import { api } from "@/lib/api";
 import { SiteContactInfo, SiteEmailRouting, SiteSettings, SiteSocialLinks } from "@/models";
-import {
-  FACEBOOK_URL, INSTAGRAM_URL, WHATSAPP_NUMBER,
-  CONTACT_PHONE_DISPLAY, CONTACT_EMAIL, CONTACT_ADDRESS,
-} from "@/lib/contact";
 
-// Used by the public layout/pages and the WhatsApp chat button. Fails soft
-// (the hardcoded defaults in lib/contact.ts) so a backend hiccup never
-// breaks a page, and an admin who hasn't touched Site Settings yet still
-// sees today's real links rather than blanks.
+// Used by the public layout/pages and the WhatsApp chat button. Nothing is
+// shown unless an admin actually set it in Site Settings — no hardcoded
+// fallback. An unset field (or a failed request) comes back empty, and
+// every consumer (Navbar/Footer/ContactView/ChatButtons) hides that element
+// rather than displaying a placeholder.
 export const getSocialLinks = async (): Promise<SiteSocialLinks> => {
   try {
     const { data } = await api.get<{ social: Partial<SiteSocialLinks> }>("/settings");
     return {
-      facebookUrl: data.social.facebookUrl || FACEBOOK_URL,
-      instagramUrl: data.social.instagramUrl || INSTAGRAM_URL,
-      whatsappNumber: data.social.whatsappNumber || WHATSAPP_NUMBER,
+      facebookUrl: data.social.facebookUrl ?? "",
+      instagramUrl: data.social.instagramUrl ?? "",
+      whatsappNumber: data.social.whatsappNumber ?? "",
     };
   } catch {
-    return { facebookUrl: FACEBOOK_URL, instagramUrl: INSTAGRAM_URL, whatsappNumber: WHATSAPP_NUMBER };
+    return { facebookUrl: "", instagramUrl: "", whatsappNumber: "" };
   }
 };
 
-// Same fallback-to-hardcoded-default convention as getSocialLinks above,
-// for the navbar top bar / footer / Contact / About pages' phone, email
-// and address.
 export const getContactInfo = async (): Promise<SiteContactInfo> => {
   try {
     const { data } = await api.get<{ contact: Partial<SiteContactInfo> }>("/settings");
     return {
-      phone: data.contact.phone || CONTACT_PHONE_DISPLAY,
-      email: data.contact.email || CONTACT_EMAIL,
-      address: data.contact.address || CONTACT_ADDRESS,
+      phone: data.contact.phone ?? "",
+      email: data.contact.email ?? "",
+      address: data.contact.address ?? "",
     };
   } catch {
-    return { phone: CONTACT_PHONE_DISPLAY, email: CONTACT_EMAIL, address: CONTACT_ADDRESS };
+    return { phone: "", email: "", address: "" };
   }
 };
 

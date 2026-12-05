@@ -35,10 +35,14 @@ function TopBar({ social, contact }: { social: SiteSocialLinks; contact: SiteCon
 
   return (
     <div className="flex items-center justify-between px-4 lg:px-8 py-1.5 text-xs bg-foreground text-background/80">
-      <a href={toTelLink(contact.phone)} className="flex items-center gap-1.5 hover:opacity-80">
-        <Phone size={12} />
-        <span className="hidden sm:inline">{contact.phone}</span>
-      </a>
+      {contact.phone ? (
+        <a href={toTelLink(contact.phone)} className="flex items-center gap-1.5 hover:opacity-80">
+          <Phone size={12} />
+          <span className="hidden sm:inline">{contact.phone}</span>
+        </a>
+      ) : (
+        <span />
+      )}
       <div className="flex items-center gap-4">
         <LanguageSwitcher />
         <div className="hidden sm:flex items-center gap-3">

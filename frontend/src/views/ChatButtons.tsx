@@ -64,19 +64,21 @@ export function ChatButtons({ whatsappNumber }: { whatsappNumber: string }) {
               {t("chat.messenger", "Messenger")}
             </a>
           </li>
-          <li>
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(event) => { setIsOpen(false); openWhatsAppDirect(event); }}
-              aria-label={t("whatsapp.chatWithUs", "Chat with us on WhatsApp")}
-              className={`${optionClass} bg-[#25D366]`}
-            >
-              <FaWhatsapp size={24} aria-hidden />
-              {t("chat.whatsapp", "WhatsApp")}
-            </a>
-          </li>
+          {whatsappNumber && (
+            <li>
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => { setIsOpen(false); openWhatsAppDirect(event); }}
+                aria-label={t("whatsapp.chatWithUs", "Chat with us on WhatsApp")}
+                className={`${optionClass} bg-[#25D366]`}
+              >
+                <FaWhatsapp size={24} aria-hidden />
+                {t("chat.whatsapp", "WhatsApp")}
+              </a>
+            </li>
+          )}
         </ul>
       )}
       <button

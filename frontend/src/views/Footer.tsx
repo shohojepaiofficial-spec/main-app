@@ -87,22 +87,28 @@ export function Footer({ social, contact }: { social: SiteSocialLinks; contact: 
             <T k="nav.contact">Contact</T>
           </p>
           <ul className="flex flex-col gap-2 text-sm">
-            <li className="flex items-center gap-2">
-              <Phone size={14} className="shrink-0" />
-              <a href={toTelLink(contact.phone)} className="hover:text-background">
-                {contact.phone}
-              </a>
-            </li>
-            <li className="flex items-center gap-2">
-              <Mail size={14} className="shrink-0" />
-              <a href={`mailto:${contact.email}`} className="hover:text-background">
-                {contact.email}
-              </a>
-            </li>
-            <li className="flex items-center gap-2">
-              <MapPin size={14} className="shrink-0" />
-              <span>{contact.address}</span>
-            </li>
+            {contact.phone && (
+              <li className="flex items-center gap-2">
+                <Phone size={14} className="shrink-0" />
+                <a href={toTelLink(contact.phone)} className="hover:text-background">
+                  {contact.phone}
+                </a>
+              </li>
+            )}
+            {contact.email && (
+              <li className="flex items-center gap-2">
+                <Mail size={14} className="shrink-0" />
+                <a href={`mailto:${contact.email}`} className="hover:text-background">
+                  {contact.email}
+                </a>
+              </li>
+            )}
+            {contact.address && (
+              <li className="flex items-center gap-2">
+                <MapPin size={14} className="shrink-0" />
+                <span>{contact.address}</span>
+              </li>
+            )}
           </ul>
         </div>
       </div>

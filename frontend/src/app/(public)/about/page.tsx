@@ -116,10 +116,10 @@ export default async function AboutPage() {
             </li>
             <li>
               <strong className="text-foreground">
-                <T k="about.how.returns.title">7-day returns.</T>
+                <T k="about.how.returns.title">Instant returns.</T>
               </strong>{" "}
               <T k="about.how.returns.body">
-                {"If something isn't right, you can return or exchange it within 7 days of delivery."}
+                {"If something isn't right, hand it back to the delivery man right at the time of delivery — that's the only way to return or exchange it."}
               </T>{" "}
               <Link href="/returns" className="text-primary underline">
                 <T k="about.how.returns.link">Read the returns policy</T>
@@ -132,20 +132,24 @@ export default async function AboutPage() {
           <h2 className="mb-1 text-base font-semibold text-foreground">
             <T k="about.find.title">Where to find us</T>
           </h2>
-          <address className="not-italic">{contact.address}</address>
+          {contact.address && <address className="not-italic">{contact.address}</address>}
           <ul className="mt-2 flex flex-col gap-1">
-            <li>
-              <T k="about.find.phone">Phone</T>:{" "}
-              <a href={toTelLink(contact.phone)} className="text-primary underline">
-                {contact.phone}
-              </a>
-            </li>
-            <li>
-              <T k="about.find.email">Email</T>:{" "}
-              <a href={`mailto:${contact.email}`} className="text-primary underline">
-                {contact.email}
-              </a>
-            </li>
+            {contact.phone && (
+              <li>
+                <T k="about.find.phone">Phone</T>:{" "}
+                <a href={toTelLink(contact.phone)} className="text-primary underline">
+                  {contact.phone}
+                </a>
+              </li>
+            )}
+            {contact.email && (
+              <li>
+                <T k="about.find.email">Email</T>:{" "}
+                <a href={`mailto:${contact.email}`} className="text-primary underline">
+                  {contact.email}
+                </a>
+              </li>
+            )}
             <li>
               <Link href="/contact" className="text-primary underline">
                 <T k="about.find.contactLink">Send us a message</T>

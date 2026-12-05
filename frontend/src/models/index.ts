@@ -841,8 +841,9 @@ export interface SiteEmailRouting {
 }
 
 // Public contact details shown in the navbar top bar, footer, and the
-// Contact/About pages — a blank field falls back to lib/contact.ts's
-// hardcoded default (see siteSettingsService.ts#getContactInfo).
+// Contact/About pages — a blank field means the admin hasn't set it in Site
+// Settings yet, and every consumer hides that element rather than showing a
+// placeholder (see siteSettingsService.ts#getContactInfo).
 export interface SiteContactInfo {
   phone: string;
   email: string;
