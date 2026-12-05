@@ -46,7 +46,7 @@ export function LegalPageContent({ page }: { page: LegalPage }) {
           }
           if (block.type === "button" && block.href && block.label) {
             const className =
-              "inline-flex w-fit items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover";
+              "inline-flex w-fit items-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-hover";
             return isInternalPath(block.href) ? (
               <Link key={index} href={block.href} className={className}>
                 {block.label}
