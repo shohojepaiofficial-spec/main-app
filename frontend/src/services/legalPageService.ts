@@ -3,8 +3,8 @@ import { LegalBlock, LegalPage, LegalPageSlug, LegalPageSummary } from "@/models
 
 // Public — the live page at /shipping, /returns, /privacy, /terms. Fails
 // soft (null, same as it being uncustomized) so a backend hiccup never
-// breaks one of these pages; the page component falls back to its own
-// built-in default copy either way.
+// breaks one of these pages; the page component shows a plain "not added
+// yet" message either way, never placeholder legal text.
 export const getLegalPage = async (slug: LegalPageSlug): Promise<LegalPage | null> => {
   try {
     const { data } = await api.get<LegalPage | null>(`/legal-pages/${slug}`);
@@ -38,7 +38,7 @@ export const updateLegalPage = async (slug: LegalPageSlug, input: LegalPageInput
   return data;
 };
 
-// Removes the customization so the page shows its built-in default copy again.
+// Removes a page's content entirely, so the live page shows "not added yet" again.
 export const resetLegalPage = async (slug: LegalPageSlug): Promise<void> => {
   await api.delete(`/legal-pages/${slug}`);
 };

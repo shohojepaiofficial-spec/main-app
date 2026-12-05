@@ -52,7 +52,7 @@ export function useAdminLegalPageEditor(slug: LegalPageSlug) {
       await legalPageService.resetLegalPage(slug);
       const fresh = await legalPageService.getLegalPageForEdit(slug);
       setPage(fresh);
-      toast.success("Reset to default");
+      toast.success("Content removed");
     } catch {
       toast.error("Failed to reset");
     } finally {

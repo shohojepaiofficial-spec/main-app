@@ -151,9 +151,9 @@ function PageEditor({
   const addBlock = (type: LegalBlock["type"]) => setBlocks((prev) => [...prev, { type }]);
 
   const onReset = async () => {
-    const confirmed = await confirmDialog(`Reset "${page.title}" back to the site's default content?`, {
-      title: "Reset to default",
-      confirmLabel: "Reset",
+    const confirmed = await confirmDialog(`Remove "${page.title}"'s content? The live page will show nothing until you add new content.`, {
+      title: "Remove content",
+      confirmLabel: "Remove",
       danger: true,
     });
     if (confirmed) reset();
@@ -174,7 +174,7 @@ function PageEditor({
           </a>
         </div>
         <span className="rounded-full bg-background px-2 py-0.5 text-[10px] font-medium uppercase text-muted ring-1 ring-border">
-          {page.isCustomized ? "Customized" : "Using default content"}
+          {page.isCustomized ? "Customized" : "Not added yet"}
         </span>
       </div>
 
@@ -240,7 +240,7 @@ function PageEditor({
         </button>
         {page.isCustomized && (
           <button type="button" onClick={onReset} disabled={isSaving} className="text-sm text-muted hover:text-foreground disabled:opacity-50">
-            Reset to default
+            Remove content
           </button>
         )}
       </div>

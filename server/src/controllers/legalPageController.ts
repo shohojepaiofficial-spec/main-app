@@ -30,8 +30,8 @@ const blockImageUrls = (blocks: ILegalBlock[]): string[] =>
   blocks.filter((block) => block.type === "image" && block.url).map((block) => block.url!);
 
 // Public — the live page at /shipping, /returns, /privacy, /terms. `null`
-// means "not customized yet"; the page component falls back to its own
-// built-in default copy in that case.
+// means nobody has written this page yet; the page component shows a plain
+// "not added yet" message rather than any placeholder legal text.
 export const getLegalPage = async (req: Request, res: Response) => {
   const { slug } = req.params;
   if (!isLegalPageSlug(slug)) return res.status(404).json({ message: "Not found" });
@@ -138,9 +138,8 @@ export const updateLegalPage = async (req: AuthRequest, res: Response) => {
   await Promise.all(removedUrls.map((url) => deleteUploadedFile(url)));
 };
 
-// Deletes the customization, so the page falls back to its built-in default
-// copy again — not a real "delete" from the admin's point of view, more a
-// reset, but modeled as removing the override document that was layered on.
+// Removes a page's content entirely — the live page goes back to showing
+// "not added yet" until someone writes it again.
 export const resetLegalPage = async (req: AuthRequest, res: Response) => {
   validateControllerInput("resetLegalPage", req);
   const { slug } = req.params;
@@ -154,7 +153,7 @@ export const resetLegalPage = async (req: AuthRequest, res: Response) => {
     });
     await Promise.all(blockImageUrls(current.blocks).map((url) => deleteUploadedFile(url)));
   }
-  res.json({ message: "Reset to default" });
+  res.json({ message: "Content removed" });
 };
 
 // Staff (pages:manage) — uploads one image for use in a block; returns its

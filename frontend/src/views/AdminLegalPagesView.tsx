@@ -25,7 +25,8 @@ export function AdminLegalPagesView() {
           <h1 className="text-xl font-semibold">Legal pages</h1>
           <p className="text-sm text-muted">
             Edit the Shipping &amp; Delivery, Returns &amp; Exchanges, Privacy Policy and Terms of
-            Service pages without a code change. Open one page to edit it — each page loads and
+            Service pages without a code change. A page nobody has written yet shows nothing on
+            the live site — no placeholder text. Open one page to edit it — each page loads and
             saves on its own, so editing one never has to load the other three.
           </p>
         </div>
@@ -44,7 +45,7 @@ export function AdminLegalPagesView() {
               <span className="text-sm font-medium">{page.title}</span>
               <div className="flex items-center gap-3">
                 <span className="rounded-full bg-background px-2 py-0.5 text-[10px] font-medium uppercase text-muted ring-1 ring-border">
-                  {page.isCustomized ? "Customized" : "Using default content"}
+                  {page.isCustomized ? "Customized" : "Not added yet"}
                 </span>
                 <Pencil size={14} className="text-muted" />
               </div>
