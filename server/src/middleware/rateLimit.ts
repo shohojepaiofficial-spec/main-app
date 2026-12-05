@@ -170,6 +170,18 @@ export const twoFactorLoginLimiter = rateLimit({
 // The public "check this promo code" box. Private codes aren't listed
 // anywhere (SEC-22), so this stops a script trying names one by one; a
 // shopper typing a code or two never comes close.
+// FraudBD is a paid-per-lookup third party — this bounds how often staff can
+// hammer it from one account (and, transitively, this store's own API quota
+// with them), well above any real need (checking one order at a time).
+export const fraudCheckLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: perAccount,
+  message: { message: "Too many fraud checks in a short time — please wait a moment and try again." },
+});
+
 export const promoValidateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,

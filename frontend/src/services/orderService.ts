@@ -2,6 +2,7 @@ import { api } from "@/lib/api";
 import {
   CustomerHistory,
   DeliveryQuote,
+  FraudCheck,
   Order,
   OrderStats,
   OrderLineInput,
@@ -89,6 +90,14 @@ export const getOrderById = async (id: string): Promise<Order | null> => {
 
 export const getCustomerHistory = async (orderId: string): Promise<CustomerHistory> => {
   const { data } = await api.get<CustomerHistory>(`/orders/${orderId}/customer-history`);
+  return data;
+};
+
+// FraudBD's cross-courier history for this order's phone — a separate,
+// on-demand check (not loaded with the rest of the order) since it's a
+// paid-per-lookup third-party call.
+export const getOrderFraudCheck = async (orderId: string): Promise<FraudCheck> => {
+  const { data } = await api.get<FraudCheck>(`/orders/${orderId}/fraud-check`);
   return data;
 };
 

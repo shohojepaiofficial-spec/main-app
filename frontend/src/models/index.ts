@@ -423,6 +423,32 @@ export interface CustomerHistory {
   orders: { _id: string; status: OrderStatus; totalAmount: number; createdAt: string; itemCount: number; isCurrent: boolean }[];
 }
 
+// FraudBD's cross-courier history for one phone number (server's
+// integrations/fraudbd.ts) — pooled across merchants, so it can flag a
+// customer this store has never ordered from before, unlike CustomerHistory
+// above (this store's own orders only).
+export interface FraudBdCourierSummary {
+  data_type?: "rating" | "delivery";
+  customer_rating?: string;
+  risk_level?: string;
+  message?: string;
+  total?: number;
+  success?: number;
+  cancel?: number;
+}
+export interface FraudBdResult {
+  summaries: Record<string, FraudBdCourierSummary>;
+  total: number;
+  success: number;
+  cancel: number;
+  successRate: number;
+  cancelRate: number;
+}
+export type FraudCheck =
+  | { configured: false }
+  | { configured: true; live: boolean; result: FraudBdResult }
+  | { configured: true; live: boolean; message: string };
+
 // A Pathao city/zone/area — id + display name, nothing else (see
 // server's integrations/pathao.ts).
 export interface PathaoLocation {

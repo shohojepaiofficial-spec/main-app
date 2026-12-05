@@ -19,6 +19,7 @@ import { SITE_NAME } from "@/lib/seo";
 import { Order } from "@/models";
 import { StaffOrderTimeline } from "@/views/StaffOrderTimeline";
 import { CustomerHistoryCard } from "@/views/CustomerHistoryCard";
+import { FraudCheckCard } from "@/views/FraudCheckCard";
 import { OrderCourierPanel } from "@/views/OrderCourierPanel";
 import { OrderNoteField } from "@/views/OrderNoteField";
 import { ReturnRequestModal } from "@/views/ReturnRequestModal";
@@ -229,6 +230,7 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
             <OrderNoteField order={order} isSaving={detail.isSavingNote} onSave={detail.saveNote} />
           </section>
           <CustomerHistoryCard history={history} />
+          <FraudCheckCard orderId={order._id} />
         </aside>
       </div>
       <ReturnRequestModal

@@ -23,12 +23,13 @@ import {
   refreshPathaoStatus,
   bulkUpdateStatus,
   getCustomerHistory,
+  getOrderFraudCheck,
 } from "../controllers/orderController";
 import { protect, authorize } from "../middleware/auth";
 import { auditTrail } from "../middleware/auditTrail";
 import { pathaoWebhook } from "../controllers/pathaoWebhookController";
 import { listCheckoutCities, listCheckoutZones, listCheckoutAreas } from "../controllers/checkoutLocationController";
-import { checkoutIpLimiter, checkoutAccountLimiter, checkoutDailyLimiter, quoteLimiter } from "../middleware/rateLimit";
+import { checkoutIpLimiter, checkoutAccountLimiter, checkoutDailyLimiter, quoteLimiter, fraudCheckLimiter } from "../middleware/rateLimit";
 
 const router = Router();
 const canManageOrders = authorize("orders:manage");
@@ -60,6 +61,7 @@ router.post("/:id/courier/verify", protect, canManageOrders, verifyCourierConsig
 router.post("/:id/pathao", protect, canManageOrders, auditTrail({ entityType: "order", action: "booked", target: { from: "param" } }), bookPathaoOrder);
 router.post("/:id/pathao/refresh", protect, canManageOrders, refreshPathaoStatus);
 router.get("/:id/customer-history", protect, canManageOrders, getCustomerHistory);
+router.get("/:id/fraud-check", protect, canManageOrders, fraudCheckLimiter, getOrderFraudCheck);
 router.get("/:id", protect, getOrderById);
 
 export default router;

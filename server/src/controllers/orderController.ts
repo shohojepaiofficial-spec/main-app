@@ -28,6 +28,7 @@ import { reconcilePayment } from "../utils/paymentReconciliation";
 import { customerOrderView } from "../utils/customerOrder";
 import { verifyPathaoRef, PathaoRef } from "../utils/pathaoAddress";
 import type { IPathaoAddress } from "../models/PathaoAddress";
+import { isFraudBdConfigured, isFraudBdLive, checkCourierInfo } from "../integrations/fraudbd";
 import { alertLowStockAfterSale } from "../utils/lowStockAlert";
 import { normalizeConsignmentId, isValidConsignmentId, consignmentInUse, samePhone } from "../utils/courierConsignment";
 import { flagPaymentReview } from "../utils/paymentReview";
@@ -851,6 +852,29 @@ export const getCustomerHistory = async (req: AuthRequest, res: Response) => {
   const orders = await Order.find({ $or: match }).select("status totalAmount createdAt items").sort({ createdAt: -1 }).limit(500).lean();
   const returnCount = await ReturnRequest.countDocuments({ order: { $in: orders.map((o) => o._id) } });
   res.json(summarizeCustomerHistory(orders, order.id, returnCount));
+};
+
+// Cross-merchant courier history (FraudBD, separate account from Pathao's
+// own integration) for the order's delivery phone — catches a fraudulent
+// customer this store has never seen before, which getCustomerHistory above
+// (our own order history only) can't. "configured: false" means no
+// FRAUDBD_API_KEY is set at all; "live: false" means it's still answering
+// off FraudBD's published sandbox key (dummy data), not a real account.
+export const getOrderFraudCheck = async (req: AuthRequest, res: Response) => {
+  validateControllerInput("getOrderFraudCheck", req);
+  if (!isFraudBdConfigured()) return res.json({ configured: false });
+
+  const order = await Order.findById(req.params.id).select("shippingAddress.phone");
+  if (!order) return res.status(404).json({ message: "Order not found" });
+  const phone = order.shippingAddress?.phone;
+  if (!phone) return res.status(400).json({ message: "This order has no phone number to check" });
+
+  try {
+    const result = await checkCourierInfo(phone);
+    res.json({ configured: true, live: isFraudBdLive(), result });
+  } catch (error) {
+    res.status(502).json({ configured: true, live: isFraudBdLive(), message: error instanceof Error ? error.message : "FraudBD check failed" });
+  }
 };
 
 // The signed-in staff member, for the order's status history.
