@@ -6,6 +6,7 @@ import { Mail, MailOpen, Trash2, Send } from "lucide-react";
 import { useRequirePermission } from "@/controllers/useRequirePermission";
 import { useAdminMessages } from "@/controllers/useAdminMessages";
 import { confirmDialog } from "@/lib/confirm";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { ContactMessage } from "@/models";
 
 function MessageRow({
@@ -38,19 +39,26 @@ function MessageRow({
 
   return (
     <div className={`rounded-md border p-4 ${message.isRead ? "border-border bg-surface" : "border-primary/40 bg-primary/5"}`}>
-      <button onClick={onOpen} className="flex w-full items-start justify-between gap-3 text-left">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onOpen}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen()}
+        className="flex w-full cursor-pointer items-start justify-between gap-3 text-left"
+      >
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 text-sm font-medium">
             {!message.isRead && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
             {message.subject}
           </p>
-          <p className="mt-0.5 truncate text-xs text-muted">
+          <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted">
             {message.name} &middot; {message.email}
+            <CopyButton value={message.email} label="email" />
           </p>
           {!isExpanded && <p className="mt-1 line-clamp-1 text-xs text-muted">{message.message}</p>}
         </div>
         <span className="shrink-0 text-[11px] text-muted">{format(new Date(message.createdAt), "PPP p")}</span>
-      </button>
+      </div>
 
       {isExpanded && (
         <div className="mt-3 border-t border-border pt-3">

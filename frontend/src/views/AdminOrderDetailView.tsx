@@ -16,6 +16,7 @@ import { formatShipDate } from "@/lib/preorder";
 import { toUploadUrl } from "@/lib/api";
 import { confirmDialog } from "@/lib/confirm";
 import { SITE_NAME } from "@/lib/seo";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { Order } from "@/models";
 import { StaffOrderTimeline } from "@/views/StaffOrderTimeline";
 import { CustomerHistoryCard } from "@/views/CustomerHistoryCard";
@@ -217,7 +218,10 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
           <section className="rounded-lg border border-border bg-surface p-4 text-sm">
             <h2 className="mb-2 text-sm font-semibold">Deliver to</h2>
             <p className="font-medium">{order.shippingAddress.fullName}</p>
-            <p className="text-muted">{order.shippingAddress.phone}</p>
+            <p className="flex items-center gap-1 text-muted">
+              {order.shippingAddress.phone}
+              <CopyButton value={order.shippingAddress.phone} label="phone number" />
+            </p>
             <p className="mt-1 text-muted">
               {order.shippingAddress.addressLine}
               {order.shippingAddress.pathao?.areaName ? `, ${order.shippingAddress.pathao.areaName}` : ""}, {order.shippingAddress.upazila},{" "}
@@ -226,7 +230,12 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
             <p className="mt-1 text-xs text-muted">
               {order.shippingAddress.pathao ? "Picked from Pathao's list" : "Picked from our own list"}
             </p>
-            {order.user && <p className="mt-2 text-xs text-muted">Account: {order.user.name} ({order.user.email})</p>}
+            {order.user && (
+              <p className="mt-2 flex items-center gap-1 text-xs text-muted">
+                Account: {order.user.name} ({order.user.email})
+                <CopyButton value={order.user.email} label="email" />
+              </p>
+            )}
             <OrderNoteField order={order} isSaving={detail.isSavingNote} onAdd={detail.addNote} />
           </section>
           <CustomerHistoryCard history={history} />

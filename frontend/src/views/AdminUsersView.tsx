@@ -6,6 +6,7 @@ import { useRequireAdmin } from "@/controllers/useRequireAdmin";
 import { useAdminUsers, UserFilters } from "@/controllers/useAdminUsers";
 import { useDebouncedValue } from "@/controllers/useDebouncedValue";
 import { Pagination } from "@/views/Pagination";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { ALL_PERMISSIONS, ManagedUser, PERMISSION_LABELS, Permission, UserRole } from "@/models";
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -149,7 +150,16 @@ function UserAccessRow({
         <p className="text-sm font-medium">
           {managedUser.name} {isCurrentUser && <span className="text-xs text-muted">(you)</span>}
         </p>
-        <p className="text-xs text-muted">{managedUser.email}</p>
+        <p className="flex items-center gap-1 text-xs text-muted">
+          {managedUser.email}
+          <CopyButton value={managedUser.email} label="email" />
+        </p>
+        {managedUser.phone && (
+          <p className="flex items-center gap-1 text-xs text-muted">
+            {managedUser.phone}
+            <CopyButton value={managedUser.phone} label="phone number" />
+          </p>
+        )}
       </td>
       <td className="py-3 pr-4 align-top">
         <select

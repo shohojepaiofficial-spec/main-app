@@ -137,7 +137,7 @@ export function ProductBuyBox({
           <span>{t("product.freeDelivery", "Free delivery")}</span>
         ) : (
           <span>
-            {t("product.deliveryFeesBoth", "{insideFee} inside city · {outsideFee} outside city", {
+            {t("product.deliveryFeesBoth", "{insideFee} inside Sylhet city · {outsideFee} outside Sylhet city", {
               insideFee:
                 product.deliveryFeeInsideCity > 0
                   ? formatCurrency(product.deliveryFeeInsideCity)

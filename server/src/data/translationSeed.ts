@@ -199,8 +199,8 @@ export const translationSeed: TranslationSeedEntry[] = [
   { key: "product.codeApplied", en: 'Code "{code}" applied', bn: '"{code}" কোড প্রয়োগ করা হয়েছে' },
   {
     key: "product.deliveryFeesBoth",
-    en: "{insideFee} inside city · {outsideFee} outside city",
-    bn: "শহরের ভিতরে {insideFee} · শহরের বাইরে {outsideFee}",
+    en: "{insideFee} inside Sylhet city · {outsideFee} outside Sylhet city",
+    bn: "সিলেট শহরের ভিতরে {insideFee} · সিলেট শহরের বাইরে {outsideFee}",
   },
   { key: "product.inStock", en: "In stock", bn: "স্টকে আছে" },
   {

@@ -69,3 +69,24 @@ Because every shawl is handwoven, small variations in pattern and texture are na
 • Care: [add after confirming the fabric]
 Price: [add]
 Message us to order or for more photos.
+
+---
+
+# Product — Nakshi Katha (Hand-stitched Embroidered Quilt)
+
+## Title (one line, Bangla then English)
+সিলেটে হাতে সেলাই করা ঐতিহ্যবাহী নকশি কাঁথা | Hand-stitched Nakshi Katha from Sylhet
+
+## Description — Bangla
+সিলেটে হাতে সেলাই করা ঐতিহ্যবাহী নকশি কাঁথা। প্রতিটি নকশা হাতে তোলা। এটি বিছানার চাদর, সোফার ওপর বিছানোর জন্য, অথবা দেয়ালে সাজিয়ে রাখার জন্য ব্যবহার করা যায়।
+প্রতিটি কাঁথা হাতে সেলাই করা বলে নকশা ও ফোঁড়ে সামান্য ভিন্নতা স্বাভাবিক। কোনো দুটি কাঁথা হুবহু এক নয়।
+• ঐতিহ্যবাহী নকশায় হাতে সেলাই করা
+• মাপ: ৬ হাত x ৫ হাত
+• রঙ: আরও ছবির জন্য মেসেজ করুন
+
+## Description — English
+A handstitched nakshi katha, the traditional embroidered quilt of Bengal, made in Sylhet. Every motif is stitched by hand. It can be used as a bed cover, a throw for the sofa, or a wall hanging.
+Because every katha is stitched by hand, small variations in the motifs and stitches are natural. No two kathas are exactly alike.
+• Handstitched with traditional embroidery
+• Size: 6 haat x 5 haat
+• Colour: message for more photos
