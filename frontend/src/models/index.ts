@@ -775,7 +775,7 @@ export interface Ad {
   product?: { _id: string; name: string } | null;
   promoCode?: { _id: string; code: string } | null;
   caption: string;
-  image?: string;
+  images: string[];
   link?: string;
   platforms: AdPlatform[];
   results: AdPlatformResult[];

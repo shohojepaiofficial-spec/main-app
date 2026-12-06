@@ -2058,3 +2058,36 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   status emails still send from Orders; temporarily blank one identity and
   confirm that kind of email fails with the new clear error instead of
   silently using another address.
+
+## 2026-12-07: Social ads get carousel support; product form's delivery-fee labels name Sylhet
+- `Ad.image`/`ownsImage` (single image) replaced with `Ad.images`/
+  `ownedImages` (string arrays, order = post/carousel order). `adRoutes.ts`
+  switched from `upload.single("image")` to `upload.array("images",
+  MAX_UPLOAD_FILES)`; `adController.ts`'s create/update/publish/delete all
+  work on the array (uploaded files win over the product's picked photos,
+  same precedence as before; `ownedImages` tracks only the subset uploaded
+  specifically for this ad, so deleting/replacing never touches a
+  product-borrowed image).
+- `integrations/meta.ts`: `postToFacebook`/`postToInstagram` now take
+  `imageUrls: string[]`. A single image keeps the old one-step behavior.
+  Facebook has no real carousel endpoint, so 2+ images upload each as an
+  unpublished photo then attach them to one `/feed` post via
+  `attached_media`. Instagram 2+ images create per-image child containers
+  (`is_carousel_item: true`), then one parent `media_type: CAROUSEL`
+  container listing them as `children`, then publish — same two-step shape
+  as a single image, one extra container layer.
+- Frontend: `Ad.images: string[]` (was `image?: string`); `AdminAdFormModal`'s
+  product-photo picker is now multi-select (was pick-one), the file input
+  takes multiple files with per-file remove buttons, and `AdminAdsView`'s
+  list thumbnail shows a count badge when an ad has more than one image.
+- Unrelated, same session: `ProductFormModal`'s delivery-fee inputs were
+  labelled "Inside city"/"Outside city" — renamed to "Inside Sylhet city"/
+  "Outside Sylhet city" (the store's own city, per `STORE_CITY`) since
+  "city" alone read as ambiguous to the admin filling the form.
+- Checks: backend and frontend `tsc --noEmit` both clean. No existing
+  automated tests cover `adController`/`meta.ts` (none added — out of scope
+  of this change).
+- Left: deploy; create an ad with 2+ images and publish to a real
+  Facebook/Instagram Page to confirm the carousel actually renders as one
+  (Instagram's carousel endpoint shapes here are documented, not yet
+  live-verified — same caveat as `pathao.ts`).

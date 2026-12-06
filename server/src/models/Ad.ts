@@ -26,13 +26,17 @@ export interface IAd extends Document {
   product?: Types.ObjectId;
   promoCode?: Types.ObjectId;
   caption: string;
-  // A relative /uploads path, same convention as Product/Banner images.
-  image?: string;
-  // True only when `image` was uploaded specifically for this ad (createAd
-  // received a file); false when it was borrowed from a product's/promo's
-  // product's existing photo. Deleting the ad should only ever delete its
-  // own upload — a borrowed image is still in use by that product.
-  ownsImage: boolean;
+  // Relative /uploads paths (or Cloudinary URLs), same convention as
+  // Product/Banner images. Order matters — it's also carousel order on
+  // Facebook/Instagram. More than one enables a carousel post instead of a
+  // single-photo one (see integrations/meta.ts).
+  images: string[];
+  // The subset of `images` uploaded specifically for this ad (createAd/
+  // updateAd received files); the rest were borrowed from a product's/
+  // promo's product's existing photos. Deleting the ad (or replacing an
+  // image) should only ever delete its own uploads — a borrowed image is
+  // still in use by that product.
+  ownedImages: string[];
   link?: string;
   platforms: AdPlatform[];
   results: IAdPlatformResult[];
@@ -62,8 +66,8 @@ const adSchema = new Schema<IAd>(
     product: { type: Schema.Types.ObjectId, ref: "Product" },
     promoCode: { type: Schema.Types.ObjectId, ref: "PromoCode" },
     caption: { type: String, required: true, trim: true },
-    image: { type: String },
-    ownsImage: { type: Boolean, default: false },
+    images: { type: [String], default: [] },
+    ownedImages: { type: [String], default: [] },
     link: { type: String, trim: true },
     platforms: { type: [String], enum: ["facebook", "instagram"], default: [] },
     results: { type: [resultSchema], default: [] },

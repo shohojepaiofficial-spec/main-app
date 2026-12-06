@@ -16,10 +16,10 @@ export interface AdInput {
   caption: string;
   link?: string;
   platforms: AdPlatform[];
-  image?: File | null;
+  images?: File[];
   // Which of the linked product's `images` to use — the ProductPicker's
   // thumbnail strip. Ignored by the server unless sourceType is "product".
-  productImage?: string;
+  productImages?: string[];
 }
 
 function buildAdFormData(input: AdInput): FormData {
@@ -31,8 +31,8 @@ function buildAdFormData(input: AdInput): FormData {
   formData.append("caption", input.caption);
   if (input.link) formData.append("link", input.link);
   formData.append("platforms", JSON.stringify(input.platforms));
-  if (input.image) formData.append("image", input.image);
-  if (input.productImage) formData.append("productImage", input.productImage);
+  input.images?.forEach((file) => formData.append("images", file));
+  if (input.productImages?.length) formData.append("productImages", JSON.stringify(input.productImages));
   return formData;
 }
 

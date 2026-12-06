@@ -262,10 +262,10 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
               step="0.01"
               min="0"
               max={MAX_DELIVERY_FEE}
-              placeholder="Inside city"
+              placeholder="Inside Sylhet city"
               className="w-full border border-border rounded px-3 py-2 bg-background"
             />
-            <p className="text-xs text-muted mt-1">Inside city</p>
+            <p className="text-xs text-muted mt-1">Inside Sylhet city</p>
             {errors.deliveryFeeInsideCity && (
               <p className="text-red-600 text-sm mt-1">{errors.deliveryFeeInsideCity.message}</p>
             )}
@@ -277,10 +277,10 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
               step="0.01"
               min="0"
               max={MAX_DELIVERY_FEE}
-              placeholder="Outside city"
+              placeholder="Outside Sylhet city"
               className="w-full border border-border rounded px-3 py-2 bg-background"
             />
-            <p className="text-xs text-muted mt-1">Outside city</p>
+            <p className="text-xs text-muted mt-1">Outside Sylhet city</p>
             {errors.deliveryFeeOutsideCity && (
               <p className="text-red-600 text-sm mt-1">{errors.deliveryFeeOutsideCity.message}</p>
             )}

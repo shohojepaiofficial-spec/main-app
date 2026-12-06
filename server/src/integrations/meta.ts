@@ -41,21 +41,41 @@ async function graphPost(path: string, params: Record<string, string>): Promise<
   return data;
 }
 
-// Posts a photo with the caption if an image is given, otherwise a plain
-// text (+ optional link) post to the Page's feed.
-export async function postToFacebook(caption: string, imageUrl?: string, link?: string): Promise<string> {
+// Posts photo(s) with the caption if any images are given, otherwise a
+// plain text (+ optional link) post to the Page's feed. More than one image
+// becomes a single multi-photo post (Facebook's equivalent of a carousel):
+// each photo is uploaded unpublished first, then attached to one /feed post
+// via `attached_media` — Facebook has no dedicated "carousel" endpoint the
+// way Instagram does.
+export async function postToFacebook(caption: string, imageUrls: string[] = [], link?: string): Promise<string> {
   const pageId = process.env.FACEBOOK_PAGE_ID as string;
   const accessToken = process.env.FACEBOOK_PAGE_ACCESS_TOKEN as string;
 
-  if (imageUrl) {
-    // The /photos endpoint has no separate "link" field the way /feed does
-    // below — Meta only turns a bare `link` param into a clickable preview
-    // card for a link-only post, never for a photo post. Appending it to
-    // the caption text is the only way it shows up on the post at all.
-    const photoCaption = link ? `${caption}\n\n${link}` : caption;
+  // The /photos and /feed-with-attached_media endpoints have no separate
+  // "link" field the way a plain /feed text post does below — Meta only
+  // turns a bare `link` param into a clickable preview card for a
+  // link-only post, never one with photos. Appending it to the caption
+  // text is the only way it shows up on the post at all.
+  const captionWithLink = link ? `${caption}\n\n${link}` : caption;
+
+  if (imageUrls.length === 1) {
     const data = await graphPost(`${pageId}/photos`, {
-      url: imageUrl,
-      caption: photoCaption,
+      url: imageUrls[0],
+      caption: captionWithLink,
+      access_token: accessToken,
+    });
+    return data.id;
+  }
+
+  if (imageUrls.length > 1) {
+    const uploaded = await Promise.all(
+      imageUrls.map((url) =>
+        graphPost(`${pageId}/photos`, { url, published: "false", access_token: accessToken })
+      )
+    );
+    const data = await graphPost(`${pageId}/feed`, {
+      message: captionWithLink,
+      attached_media: JSON.stringify(uploaded.map((p) => ({ media_fbid: p.id }))),
       access_token: accessToken,
     });
     return data.id;
@@ -70,27 +90,56 @@ export async function postToFacebook(caption: string, imageUrl?: string, link?: 
 }
 
 // Instagram Graph API publishing is always two-step (create a media
-// container, then publish it) and always needs an image — there's no
-// text-only Instagram post. `imageUrl` must be a publicly reachable https
-// URL (Meta's servers fetch it directly) — see SERVER_PUBLIC_URL in
-// server/.env.example; a localhost URL won't work here. Instagram captions
-// have no clickable-link field at all (unlike Facebook's `/feed`), so — same
-// as the photo case above — the only way a link shows up is as plain text
-// appended to the caption; it won't be tappable, which is a platform
-// limitation, not something this code can work around.
-export async function postToInstagram(caption: string, imageUrl: string, link?: string): Promise<string> {
+// container, then publish it) and always needs at least one image — there's
+// no text-only Instagram post. Each `imageUrls` entry must be a publicly
+// reachable https URL (Meta's servers fetch it directly) — see
+// SERVER_PUBLIC_URL in server/.env.example; a localhost URL won't work here.
+// Instagram captions have no clickable-link field at all (unlike Facebook's
+// `/feed`), so — same as the photo case above — the only way a link shows up
+// is as plain text appended to the caption; it won't be tappable, which is a
+// platform limitation, not something this code can work around.
+//
+// 2+ images (up to Instagram's own cap of 10) become a carousel: each image
+// is first created as a child container (`is_carousel_item: true`, no
+// caption of its own), then one parent container of `media_type: CAROUSEL`
+// lists them as `children` and carries the real caption, then that's
+// published — same two-step shape as a single image, just with an extra
+// container layer.
+export async function postToInstagram(caption: string, imageUrls: string[], link?: string): Promise<string> {
   const igUserId = process.env.INSTAGRAM_BUSINESS_ACCOUNT_ID as string;
   const accessToken = process.env.FACEBOOK_PAGE_ACCESS_TOKEN as string;
 
   const fullCaption = link ? `${caption}\n\n${link}` : caption;
 
-  const container = await graphPost(`${igUserId}/media`, {
-    image_url: imageUrl,
-    caption: fullCaption,
-    access_token: accessToken,
-  });
+  let creationId: string;
+  if (imageUrls.length > 1) {
+    const children = await Promise.all(
+      imageUrls.map((url) =>
+        graphPost(`${igUserId}/media`, {
+          image_url: url,
+          is_carousel_item: "true",
+          access_token: accessToken,
+        })
+      )
+    );
+    const container = await graphPost(`${igUserId}/media`, {
+      media_type: "CAROUSEL",
+      children: children.map((c) => c.id).join(","),
+      caption: fullCaption,
+      access_token: accessToken,
+    });
+    creationId = container.id;
+  } else {
+    const container = await graphPost(`${igUserId}/media`, {
+      image_url: imageUrls[0],
+      caption: fullCaption,
+      access_token: accessToken,
+    });
+    creationId = container.id;
+  }
+
   const published = await graphPost(`${igUserId}/media_publish`, {
-    creation_id: container.id,
+    creation_id: creationId,
     access_token: accessToken,
   });
   return published.id;

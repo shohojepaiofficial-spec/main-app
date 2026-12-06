@@ -17,7 +17,7 @@ const fields: Record<string, string> = {
   uploadGalleryImages: "tags", listGalleryImages: "", updateGalleryImageTags: "tags", deleteGalleryImage: "", createGalleryShare: "imageIds allowDownload", getGalleryShare: "",
   updateOrderStatus: "status", bulkUpdateStatus: "ids status",
   updateCourierInfo: "provider courierName consignmentId trackingStatus note confirmMismatch", removeCourierBooking: "", bookPathaoOrder: "cityId zoneId areaId weightKg description specialInstruction",
-  createAd: "title sourceType productId promoCode caption link platforms productImage", updateAd: "title sourceType productId promoCode caption link platforms productImage", publishAd: "platforms",
+  createAd: "title sourceType productId promoCode caption link platforms productImages", updateAd: "title sourceType productId promoCode caption link platforms productImages", publishAd: "platforms",
   createCampaign: "title sourceType productId promoCode channels emailSubject emailBody smsMessage",
   createBanner: "eyebrow accentColor title subtitle primaryCta secondaryCta promoCodeId isActive",
   updateBanner: "eyebrow accentColor title subtitle primaryCta secondaryCta promoCodeId isActive", reorderBanner: "direction",

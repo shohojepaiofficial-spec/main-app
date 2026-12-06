@@ -164,21 +164,21 @@ function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFor
   const [title, setTitle] = useState(() => editAd?.title ?? (initialProduct ? productAdCopy(initialProduct).title : ""));
   const [caption, setCaption] = useState(() => editAd?.caption ?? (initialProduct ? productAdCopy(initialProduct).caption : ""));
   const [link, setLink] = useState(() => editAd?.link ?? (initialProduct ? productAdCopy(initialProduct).link : ""));
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  // Which of the product's own `images` to use, picked from the thumbnail
-  // strip below — only meaningful while sourceType is "product". Defaults
-  // to the ad's current image if that's still one of this product's
-  // photos, otherwise the product's first photo.
-  const [selectedImage, setSelectedImage] = useState<string | undefined>(() => {
-    if (!initialProduct) return undefined;
-    if (editAd?.image && initialProduct.images.includes(editAd.image)) return editAd.image;
-    return initialProduct.images[0];
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  // Which of the product's own `images` to use, picked (multi-select) from
+  // the thumbnail strip below — only meaningful while sourceType is
+  // "product". Defaults to the ad's current images where those are still
+  // among this product's photos, otherwise the product's first photo.
+  const [selectedImages, setSelectedImages] = useState<string[]>(() => {
+    if (!initialProduct) return [];
+    const kept = editAd?.images.filter((img) => initialProduct.images.includes(img)) ?? [];
+    return kept.length ? kept : initialProduct.images.slice(0, 1);
   });
-  // The ad's current image for a promotion/custom source (no thumbnail
+  // The ad's current images for a promotion/custom source (no thumbnail
   // picker there), kept so "has an image" stays true in edit mode even
   // though nothing was re-uploaded this time.
-  const [existingImage, setExistingImage] = useState<string | undefined>(
-    editAd && editAd.sourceType !== "product" ? editAd.image : undefined
+  const [existingImages, setExistingImages] = useState<string[]>(
+    editAd && editAd.sourceType !== "product" ? editAd.images : []
   );
   const [platforms, setPlatforms] = useState<AdPlatform[]>(editAd?.platforms ?? []);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -205,7 +205,7 @@ function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFor
   // the admin can freely edit any of it afterwards.
   const onSelectProduct = (product: Product | null) => {
     setSelectedProduct(product);
-    setSelectedImage(product?.images[0]);
+    setSelectedImages(product?.images.slice(0, 1) ?? []);
     if (!product) return;
     const copy = productAdCopy(product);
     setTitle(copy.title);
@@ -234,8 +234,14 @@ function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFor
     );
   };
 
+  const toggleProductImage = (src: string) => {
+    setSelectedImages((prev) =>
+      prev.includes(src) ? prev.filter((img) => img !== src) : [...prev, src]
+    );
+  };
+
   const hasImage =
-    !!imageFile || (sourceType === "product" ? !!selectedImage : !!existingImage);
+    imageFiles.length > 0 || (sourceType === "product" ? selectedImages.length > 0 : existingImages.length > 0);
 
   const onSubmit = async () => {
     if (!title.trim() || !caption.trim()) {
@@ -267,8 +273,8 @@ function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFor
       caption: caption.trim(),
       link: link.trim() || undefined,
       platforms,
-      image: imageFile,
-      productImage: sourceType === "product" ? selectedImage : undefined,
+      images: imageFiles.length > 0 ? imageFiles : undefined,
+      productImages: sourceType === "product" ? selectedImages : undefined,
     };
 
     setIsSubmitting(true);
@@ -301,7 +307,7 @@ function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFor
                 onClick={() => {
                   setSourceType(opt.value);
                   setSelectedProduct(null);
-                  setSelectedImage(undefined);
+                  setSelectedImages([]);
                   setSelectedPromoCode("");
                 }}
                 className={`flex-1 rounded-md border px-3 py-1.5 text-xs font-medium ${
@@ -381,9 +387,12 @@ function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFor
         </div>
 
         <div>
-          <label className="text-sm font-medium">Image</label>
+          <label className="text-sm font-medium">Images</label>
+          <p className="mt-1 text-xs text-muted">
+            Pick more than one to post a carousel (Instagram) / multi-photo post (Facebook).
+          </p>
 
-          {sourceType === "product" && selectedProduct && selectedProduct.images.length > 0 && !imageFile && (
+          {sourceType === "product" && selectedProduct && selectedProduct.images.length > 0 && imageFiles.length === 0 && (
             <>
               <p className="mt-1 text-xs text-muted">Pick which of this product&apos;s photos to use:</p>
               <div className="mt-1 flex flex-wrap gap-2">
@@ -391,9 +400,9 @@ function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFor
                   <button
                     key={src}
                     type="button"
-                    onClick={() => setSelectedImage(src)}
+                    onClick={() => toggleProductImage(src)}
                     className={`relative h-14 w-14 shrink-0 overflow-hidden rounded border-2 ${
-                      selectedImage === src ? "border-primary" : "border-transparent"
+                      selectedImages.includes(src) ? "border-primary" : "border-transparent"
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -401,31 +410,56 @@ function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFor
                   </button>
                 ))}
               </div>
-              <p className="mt-1 text-xs text-muted">Or upload a different photo below instead.</p>
+              <p className="mt-1 text-xs text-muted">Or upload different photos below instead.</p>
             </>
           )}
 
-          {existingImage && !imageFile && (
-            <div className="mt-1 flex items-center gap-2 rounded border border-border bg-background p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={toUploadUrl(existingImage)} alt="" className="h-10 w-10 rounded object-cover" />
-              <span className="text-xs text-muted">Current image — upload below to replace it.</span>
+          {existingImages.length > 0 && imageFiles.length === 0 && (
+            <div className="mt-1 flex flex-wrap items-center gap-2 rounded border border-border bg-background p-2">
+              {existingImages.map((src) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={src} src={toUploadUrl(src)} alt="" className="h-10 w-10 rounded object-cover" />
+              ))}
+              <span className="text-xs text-muted">Current image(s) — upload below to replace them.</span>
+            </div>
+          )}
+
+          {imageFiles.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-center gap-2 rounded border border-border bg-background p-2">
+              {imageFiles.map((file, i) => (
+                <div key={i} className="relative h-14 w-14 shrink-0 overflow-hidden rounded">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={URL.createObjectURL(file)} alt="" className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setImageFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                    className="absolute right-0 top-0 rounded-bl bg-black/60 px-1 text-[10px] text-white"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
             </div>
           )}
 
           <input
             type="file"
             accept={IMAGE_ACCEPT}
+            multiple
             onChange={(e) => {
-              const file = e.target.files?.[0] ?? null;
-              const error = file && imageUploadError(file);
-              if (error) {
-                toast.error(error);
-                e.target.value = "";
-                return;
+              const files = Array.from(e.target.files ?? []);
+              for (const file of files) {
+                const error = imageUploadError(file);
+                if (error) {
+                  toast.error(error);
+                  e.target.value = "";
+                  return;
+                }
               }
-              setImageFile(file);
-              if (file) setExistingImage(undefined);
+              if (files.length === 0) return;
+              setImageFiles((prev) => [...prev, ...files]);
+              setExistingImages([]);
+              e.target.value = "";
             }}
             className="mt-1 text-sm"
           />

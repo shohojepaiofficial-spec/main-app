@@ -33,25 +33,28 @@ const shapeAd = (ad: InstanceType<typeof Ad>) => ({
   product: ad.product,
   promoCode: ad.promoCode,
   caption: ad.caption,
-  image: ad.image,
+  images: ad.images,
   link: ad.link,
   platforms: ad.platforms,
   results: ad.results,
   createdAt: ad.createdAt,
 });
 
-// `preferredImage` is the admin's pick from the product's own `images`
-// (ProductPicker's thumbnail strip in the frontend) — only honoured when it
-// is actually one of that product's photos, so a client can't point an ad
-// at an arbitrary uploaded path belonging to someone else.
-async function fallbackProductImage(
+// `preferredImages` is the admin's pick(s) from the product's own `images`
+// (ProductPicker's thumbnail strip in the frontend) — only honoured for
+// entries that are actually one of that product's photos, so a client can't
+// point an ad at an arbitrary uploaded path belonging to someone else.
+async function fallbackProductImages(
   sourceType: AdSourceType,
   productId: string | undefined,
   promoDoc: { product?: unknown } | null,
-  preferredImage?: string
-): Promise<string | undefined> {
-  const resolve = (images: string[] | undefined) =>
-    (preferredImage && images?.includes(preferredImage) ? preferredImage : images?.[0]);
+  preferredImages?: string[]
+): Promise<string[]> {
+  const resolve = (images: string[] | undefined) => {
+    if (!images?.length) return [];
+    const picked = preferredImages?.filter((img) => images.includes(img));
+    return picked?.length ? picked : images.slice(0, 1);
+  };
 
   if (sourceType === "product" && productId) {
     const product = await Product.findById(productId).select("images");
@@ -61,7 +64,17 @@ async function fallbackProductImage(
     const product = await Product.findById(promoDoc.product as string).select("images");
     return resolve(product?.images);
   }
-  return undefined;
+  return [];
+}
+
+function parseImageList(raw: string | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 export const getAds = async (_req: AuthRequest, res: Response) => {
@@ -74,7 +87,7 @@ export const getAds = async (_req: AuthRequest, res: Response) => {
 
 export const createAd = async (req: AuthRequest, res: Response) => {
   validateControllerInput("createAd", req);
-  const file = req.file as Express.Multer.File | undefined;
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   const {
     title,
     sourceType,
@@ -83,7 +96,7 @@ export const createAd = async (req: AuthRequest, res: Response) => {
     caption,
     link,
     platforms: platformsRaw,
-    productImage,
+    productImages,
   } = req.body as {
     title?: string;
     sourceType?: string;
@@ -96,8 +109,9 @@ export const createAd = async (req: AuthRequest, res: Response) => {
     link?: string;
     platforms?: string;
     // Which of the linked product's `images` to use, from the
-    // ProductPicker's thumbnail strip — see fallbackProductImage.
-    productImage?: string;
+    // ProductPicker's thumbnail strip — see fallbackProductImages. JSON
+    // array of strings.
+    productImages?: string;
   };
 
   if (!title?.trim() || !caption?.trim()) {
@@ -130,13 +144,15 @@ export const createAd = async (req: AuthRequest, res: Response) => {
     if (!promoDoc) return res.status(400).json({ message: "That promo code no longer exists" });
   }
 
-  // Resolve the image: a freshly uploaded file wins, otherwise fall back to
-  // the linked product's (or the promo's linked product's) first photo
-  // rather than making the admin re-upload something already hosted.
-  let image: string | undefined = file ? await storeUploadedFile(file) : undefined;
-  if (!image) image = await fallbackProductImage(sourceType as AdSourceType, productId, promoDoc, productImage);
+  // Resolve the images: freshly uploaded files win, otherwise fall back to
+  // the linked product's (or the promo's linked product's) picked/first
+  // photo rather than making the admin re-upload something already hosted.
+  let images: string[] = await Promise.all(files.map((f) => storeUploadedFile(f)));
+  if (images.length === 0) {
+    images = await fallbackProductImages(sourceType as AdSourceType, productId, promoDoc, parseImageList(productImages));
+  }
 
-  if (platforms.includes("instagram") && !image) {
+  if (platforms.includes("instagram") && images.length === 0) {
     return res.status(400).json({ message: "Instagram posts require an image" });
   }
 
@@ -146,8 +162,8 @@ export const createAd = async (req: AuthRequest, res: Response) => {
     product: sourceType === "product" ? productId : undefined,
     promoCode: sourceType === "promotion" ? promoDoc?.id : undefined,
     caption: caption.trim(),
-    image,
-    ownsImage: !!file,
+    images,
+    ownedImages: files.length > 0 ? images : [],
     link: link?.trim() || undefined,
     platforms,
     results: platforms.map((platform) => ({ platform, status: "pending" as AdPlatformStatus })),
@@ -173,7 +189,7 @@ export const updateAd = async (req: AuthRequest, res: Response) => {
     return res.status(400).json({ message: "This ad has already been posted and can no longer be edited" });
   }
 
-  const file = req.file as Express.Multer.File | undefined;
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   const {
     title,
     sourceType,
@@ -182,7 +198,7 @@ export const updateAd = async (req: AuthRequest, res: Response) => {
     caption,
     link,
     platforms: platformsRaw,
-    productImage,
+    productImages,
   } = req.body as {
     title?: string;
     sourceType?: string;
@@ -191,7 +207,7 @@ export const updateAd = async (req: AuthRequest, res: Response) => {
     caption?: string;
     link?: string;
     platforms?: string;
-    productImage?: string;
+    productImages?: string;
   };
 
   if (!title?.trim() || !caption?.trim()) {
@@ -225,30 +241,30 @@ export const updateAd = async (req: AuthRequest, res: Response) => {
   }
 
   // Same before/after pattern as banner's updateBanner: upload the new
-  // image and resolve everything else first, and only delete the old
-  // (ad-owned) one once the save below has actually succeeded. A product
+  // images and resolve everything else first, and only delete the old
+  // (ad-owned) ones once the save below has actually succeeded. A product
   // source always re-resolves from that product's own images (honouring the
-  // admin's thumbnail pick) rather than keeping whatever was saved before —
-  // that's how switching the picked photo without uploading a new file
+  // admin's thumbnail picks) rather than keeping whatever was saved before —
+  // that's how switching the picked photos without uploading a new file
   // takes effect.
-  let image: string | undefined;
-  let ownsImage = ad.ownsImage;
-  if (file) {
-    image = await storeUploadedFile(file);
-    ownsImage = true;
+  let images: string[];
+  let ownedImages: string[];
+  if (files.length > 0) {
+    images = await Promise.all(files.map((f) => storeUploadedFile(f)));
+    ownedImages = images;
   } else if (sourceType === "product") {
-    image = await fallbackProductImage("product", productId, null, productImage);
-    ownsImage = image === ad.image ? ad.ownsImage : false;
+    images = await fallbackProductImages("product", productId, null, parseImageList(productImages));
+    ownedImages = JSON.stringify(images) === JSON.stringify(ad.images) ? ad.ownedImages : [];
   } else {
-    image = ad.image ?? (await fallbackProductImage(sourceType as AdSourceType, productId, promoDoc));
-    ownsImage = image === ad.image ? ad.ownsImage : false;
+    images = ad.images.length > 0 ? ad.images : await fallbackProductImages(sourceType as AdSourceType, productId, promoDoc);
+    ownedImages = JSON.stringify(images) === JSON.stringify(ad.images) ? ad.ownedImages : [];
   }
 
-  if (platforms.includes("instagram") && !image) {
+  if (platforms.includes("instagram") && images.length === 0) {
     return res.status(400).json({ message: "Instagram posts require an image" });
   }
 
-  const previousImage = ad.ownsImage ? ad.image : undefined;
+  const previousOwnedImages = ad.ownedImages;
   let updated: InstanceType<typeof Ad> | null;
   try {
     updated = await Ad.findByIdAndUpdate(
@@ -259,8 +275,8 @@ export const updateAd = async (req: AuthRequest, res: Response) => {
         product: sourceType === "product" ? productId : undefined,
         promoCode: sourceType === "promotion" ? promoDoc?.id : undefined,
         caption: caption.trim(),
-        image,
-        ownsImage,
+        images,
+        ownedImages,
         link: link?.trim() || undefined,
         platforms,
         results: platforms.map((platform) => ({ platform, status: "pending" as AdPlatformStatus })),
@@ -268,12 +284,14 @@ export const updateAd = async (req: AuthRequest, res: Response) => {
       { new: true, runValidators: true }
     );
   } catch (error) {
-    if (file && image) await deleteUploadedFile(image);
+    if (files.length > 0) await Promise.all(images.map((img) => deleteUploadedFile(img)));
     throw error;
   }
   if (!updated) return res.status(404).json({ message: "Ad not found" });
 
-  if (previousImage && previousImage !== updated.image) await deleteUploadedFile(previousImage);
+  await Promise.all(
+    previousOwnedImages.filter((img) => !updated!.images.includes(img)).map((img) => deleteUploadedFile(img))
+  );
 
   res.json(shapeAd(updated));
 };
@@ -293,7 +311,7 @@ export const publishAd = async (req: AuthRequest, res: Response) => {
     ad.platforms.includes(p)
   );
 
-  const imageUrl = toPublicImageUrl(ad.image);
+  const imageUrls = ad.images.map((img) => toPublicImageUrl(img)!).filter(Boolean);
 
   await Promise.all(
     targets.map(async (platform) => {
@@ -304,11 +322,11 @@ export const publishAd = async (req: AuthRequest, res: Response) => {
       try {
         if (platform === "facebook") {
           if (!isFacebookConfigured()) throw { notConnected: true };
-          externalPostId = await postToFacebook(ad.caption, imageUrl, ad.link);
+          externalPostId = await postToFacebook(ad.caption, imageUrls, ad.link);
         } else {
           if (!isInstagramConfigured()) throw { notConnected: true };
-          if (!imageUrl) throw new Error("Instagram posts require an image");
-          externalPostId = await postToInstagram(ad.caption, imageUrl, ad.link);
+          if (imageUrls.length === 0) throw new Error("Instagram posts require an image");
+          externalPostId = await postToInstagram(ad.caption, imageUrls, ad.link);
         }
         status = "posted";
       } catch (err) {
@@ -337,14 +355,14 @@ export const publishAd = async (req: AuthRequest, res: Response) => {
   res.json(shapeAd(ad));
 };
 
-// Only cleans up `ad.image` when `ownsImage` is set — an ad's image is
-// often *borrowed* from a product (createAd above falls back to
-// `product.images[0]` when nothing was uploaded specifically for the ad),
-// and deleting that would delete an image a live product still depends on.
+// Only cleans up `ad.ownedImages` — an ad's images are often *borrowed* from
+// a product (createAd above falls back to `product.images` when nothing was
+// uploaded specifically for the ad), and deleting those would delete images
+// a live product still depends on.
 export const deleteAd = async (req: AuthRequest, res: Response) => {
   validateControllerInput("deleteAd", req);
   const ad = await Ad.findByIdAndDelete(req.params.id);
   if (!ad) return res.status(404).json({ message: "Ad not found" });
-  if (ad.ownsImage) await deleteUploadedFile(ad.image);
+  await Promise.all(ad.ownedImages.map((img) => deleteUploadedFile(img)));
   res.json({ message: "Ad deleted" });
 };

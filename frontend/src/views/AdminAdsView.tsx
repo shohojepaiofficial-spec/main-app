@@ -65,7 +65,12 @@ function AdRow({
     <div className="rounded-md border border-border bg-surface p-4">
       <div className="flex items-start gap-3">
         <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded bg-background">
-          {ad.image && <Image src={toUploadUrl(ad.image)} alt={ad.title} fill className="object-cover" />}
+          {ad.images[0] && <Image src={toUploadUrl(ad.images[0])} alt={ad.title} fill className="object-cover" />}
+          {ad.images.length > 1 && (
+            <span className="absolute bottom-0 right-0 rounded-tl bg-black/60 px-1 text-[9px] font-medium text-white">
+              {ad.images.length}
+            </span>
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 text-sm font-medium">
