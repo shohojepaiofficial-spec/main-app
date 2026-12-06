@@ -2091,3 +2091,36 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   Facebook/Instagram Page to confirm the carousel actually renders as one
   (Instagram's carousel endpoint shapes here are documented, not yet
   live-verified — same caveat as `pathao.ts`).
+
+## 2026-12-07 (follow-up): Dashboard mobile fixes; FraudBD's published sandbox key is dead
+- Admin Order Detail page scrolled sideways on phones. Root cause:
+  `app/(protected)/layout.tsx`'s content column was a flex item with no
+  `min-w-0` — the classic flexbox bug where a child won't shrink below its
+  content's intrinsic width, so one nested row with slightly wide content
+  (here, `OrderCourierPanel.tsx` rendering a Pathao consignment ID / the
+  order's Mongo `_id` as unbroken `font-mono` text with no spaces to wrap
+  at) pushes the whole column past the viewport. Fixed with `min-w-0` on
+  that column (fixes every dashboard page, not just this one) plus the
+  order detail page's own header/grid columns, and `break-all` on the two
+  unbroken ids. Also made the mobile topbar `sticky top-0` (was scrolling
+  away with the page, unlike the desktop sidebar's `md:sticky`).
+- **FraudCheckCard's "Couldn't reach FraudBD" turned out to be FraudBD's own
+  problem, not ours**: `integrations/fraudbd.ts`'s `DEFAULT_API_KEY` is
+  FraudBD's own published sandbox key (still listed on their docs) — a
+  direct `curl` against their live API with it now gets back
+  `{"status":false,"message":"Invalid API key."}` (403). Nothing to fix on
+  our end (no working substitute exists without a real FraudBD account);
+  instead: `checkCourierInfo` now gives a specific, actionable error when
+  it detects the still-default key failing ("FraudBD's published sandbox
+  key no longer works — sign up at fraudbd.com and set FRAUDBD_API_KEY to a
+  real key") instead of a bare status code, `DEFAULT_BASE_URL` dropped the
+  now-stale `/sandbox` path segment (current docs: `/api/check-courier-info`,
+  no `/sandbox`), and `FraudCheckCard.tsx`'s catch block now surfaces the
+  backend's actual message instead of always showing a generic one.
+- Checks: backend and frontend `tsc --noEmit` both clean. Couldn't verify
+  visually in a real browser (Chrome extension wasn't connected this
+  session).
+- Left: deploy; confirm the order detail page no longer scrolls sideways on
+  a real phone and the topbar stays put while scrolling; sign up for a real
+  FraudBD account and set `FRAUDBD_API_KEY` (and `FRAUDBD_BASE_URL` if they
+  give a different one) to actually restore the fraud-check feature.

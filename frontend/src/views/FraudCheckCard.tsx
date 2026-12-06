@@ -22,8 +22,11 @@ export function FraudCheckCard({ orderId }: { orderId: string }) {
       if (!check.configured) return setState({ status: "not-configured" });
       if ("message" in check) return setState({ status: "error", message: check.message });
       setState({ status: "done", live: check.live, result: check.result });
-    } catch {
-      setState({ status: "error", message: "Couldn't reach FraudBD. Try again shortly." });
+    } catch (err) {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        "Couldn't reach FraudBD. Try again shortly.";
+      setState({ status: "error", message });
     }
   };
 

@@ -6,12 +6,18 @@
 // likely-COD-fraud customer *before* an order ships, which this store's own
 // order history can't do for a first-time customer (see docs/PROGRESS.md).
 //
-// Defaults to FraudBD's published sandbox base URL/key (dummy data, keyed
-// off the phone number's own digits per their docs) so this works out of
-// the box before a real account exists; set FRAUDBD_API_KEY/FRAUDBD_BASE_URL
-// in server/.env to the production values once you have them.
-
-const DEFAULT_BASE_URL = "https://fraudbd.com/api/sandbox";
+// DEFAULT_API_KEY below is FraudBD's own published "sandbox" key (still
+// listed on their docs as of this writing) — it used to work out of the box
+// with dummy data, but as of 2026-12-07 FraudBD's live API rejects it with
+// "Invalid API key" (403), confirmed by calling their endpoint directly —
+// this is a change on FraudBD's end, nothing in this file broke it. There is
+// currently no way to get a working check without a real FraudBD account:
+// set FRAUDBD_API_KEY (and FRAUDBD_BASE_URL, if they ever give you a
+// different one) in server/.env / Railway once you have real credentials.
+// isFraudBdConfigured() can't detect "the key is wrong" (it only checks a
+// key string exists), so the card still shows the check-this-customer
+// button; the error surfaced below is what tells you it's actually broken.
+const DEFAULT_BASE_URL = "https://fraudbd.com/api";
 const DEFAULT_API_KEY = "1302e523911213bc507c3c6dd35ebdb908044b42982345012452ac8f86406cc9";
 
 function config() {
@@ -57,22 +63,30 @@ export interface FraudBdResult {
 // to surface that rather than silently returning empty/misleading data.
 export async function checkCourierInfo(phoneNumber: string): Promise<FraudBdResult> {
   const { baseUrl, apiKey } = config();
-  // FRAUDBD_BASE_URL is the API root (production: "https://fraudbd.com/api";
-  // sandbox default below already includes its own "/sandbox" segment in
-  // place of that), so every endpoint hangs off it the same way in both.
   const res = await fetch(`${baseUrl}/check-courier-info`, {
     method: "POST",
     headers: { "Content-Type": "application/json", api_key: apiKey },
     body: JSON.stringify({ phone_number: phoneNumber }),
     signal: AbortSignal.timeout(8000),
   });
-  if (!res.ok) throw new Error(`FraudBD responded ${res.status}`);
-  const body = (await res.json()) as {
+  const body = (await res.json().catch(() => null)) as {
     status?: boolean;
     message?: string;
     data?: { Summaries?: Record<string, FraudBdCourierSummary>; totalSummary?: Record<string, number> };
-  };
-  if (!body.status) throw new Error(body.message || "FraudBD check failed");
+  } | null;
+  if (!res.ok || !body?.status) {
+    // A 403 "Invalid API key" with the still-default key means FraudBD's
+    // own published sandbox key has stopped working (see the note on
+    // DEFAULT_API_KEY above) — point at that directly instead of a bare
+    // status code, since it's otherwise indistinguishable from a real
+    // outage or a genuinely wrong key the admin typed in.
+    if (apiKey === DEFAULT_API_KEY) {
+      throw new Error(
+        "FraudBD's published sandbox key no longer works — sign up at fraudbd.com and set FRAUDBD_API_KEY to a real key."
+      );
+    }
+    throw new Error(body?.message || `FraudBD responded ${res.status}`);
+  }
 
   const totalSummary = body.data?.totalSummary ?? {};
   return {
