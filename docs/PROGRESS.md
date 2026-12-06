@@ -1989,3 +1989,23 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
 - Left: deploy; send a test campaign and confirm the received email has a
   plain-text part (most mail clients show this under "view original"/"show
   details", not in the normal reading view).
+
+## 2026-12-06 (follow-up 4): Notes page becomes a delegable permission
+- `/admin/notes` (added earlier today) was gated full-admin-only
+  (`user.role === "admin"`), like Site Settings/Change History — but unlike
+  those two, there's no reason a coadmin shouldn't be able to use a shared
+  scratchpad. Reported as "doesn't appear [for a coadmin], and there's no
+  permission to grant for it" — the sidebar link and the page itself were
+  hardcoded to the admin role check instead of going through the delegable
+  permission list.
+- Added `"notes:manage"` to the permission list (`server/src/utils/permissions.ts`,
+  `frontend/src/models/index.ts`'s `ALL_PERMISSIONS`/`PERMISSION_LABELS` —
+  "Manage dashboard notes"). `adminNoteRoutes.ts` now uses
+  `authorize("notes:manage")` instead of `adminOnly`; `AdminNotesView` uses
+  `useRequirePermission("notes:manage")` instead of `useRequireAdmin`; the
+  sidebar link uses `hasPermission("notes:manage")`. An admin already has it
+  implicitly, same as every other permission; a coadmin now shows up in
+  `/admin/users`'s permission checklist (generated from the same list, no
+  separate UI needed) and can be granted it like anything else.
+- Left: deploy; grant a coadmin "Manage dashboard notes" at `/admin/users`
+  and confirm the Notes link now appears for them and the page loads.

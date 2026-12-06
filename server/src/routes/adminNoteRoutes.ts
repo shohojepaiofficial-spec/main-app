@@ -1,14 +1,13 @@
 import { Router } from "express";
 import { getAdminNotes, createAdminNote, updateAdminNote, deleteAdminNote } from "../controllers/adminNoteController";
-import { protect, adminOnly } from "../middleware/auth";
+import { protect, authorize } from "../middleware/auth";
 
 const router = Router();
+const canManageNotes = authorize("notes:manage");
 
-// Full-admin only, like Site Settings/Change History — not a delegable
-// coadmin permission, since this is the admin's own scratchpad.
-router.get("/", protect, adminOnly, getAdminNotes);
-router.post("/", protect, adminOnly, createAdminNote);
-router.put("/:id", protect, adminOnly, updateAdminNote);
-router.delete("/:id", protect, adminOnly, deleteAdminNote);
+router.get("/", protect, canManageNotes, getAdminNotes);
+router.post("/", protect, canManageNotes, createAdminNote);
+router.put("/:id", protect, canManageNotes, updateAdminNote);
+router.delete("/:id", protect, canManageNotes, deleteAdminNote);
 
 export default router;

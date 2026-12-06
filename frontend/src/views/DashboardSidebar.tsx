@@ -110,7 +110,7 @@ export function DashboardSidebar() {
         hasPermission("translations:manage") && { href: "/admin/translations", label: "Translations", Icon: Languages },
         user?.role === "admin" && { href: "/admin/settings", label: "Site Settings", Icon: Globe },
         user?.role === "admin" && { href: "/admin/audit-log", label: "Change History", Icon: History },
-        user?.role === "admin" && { href: "/admin/notes", label: "Notes", Icon: StickyNote },
+        hasPermission("notes:manage") && { href: "/admin/notes", label: "Notes", Icon: StickyNote },
       ],
     },
   ]

@@ -378,9 +378,9 @@ const HELP: Record<string, PageHelp> = {
   },
   "/admin/notes": {
     title: "Notes",
-    summary: "Your own scratchpad for details you want to keep — not shown anywhere on the storefront.",
+    summary: "A shared scratchpad for details staff want to keep — not shown anywhere on the storefront.",
     expect: [
-      "Add, edit and delete notes. Only a full admin can open this page.",
+      "Add, edit and delete notes. Needs the Manage dashboard notes permission (admins always have it).",
       "Notes are plain text and have no connection to any order or customer.",
     ],
     terms: [],

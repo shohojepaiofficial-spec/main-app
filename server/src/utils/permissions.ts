@@ -16,6 +16,7 @@ export const PERMISSIONS = [
   "locations:manage",
   "faq:manage",
   "pages:manage",
+  "notes:manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

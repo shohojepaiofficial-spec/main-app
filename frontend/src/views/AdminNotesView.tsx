@@ -3,16 +3,17 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { Pencil, Trash2, Loader2, Plus, StickyNote } from "lucide-react";
-import { useRequireAdmin } from "@/controllers/useRequireAdmin";
+import { useRequirePermission } from "@/controllers/useRequirePermission";
 import { useAdminNotes } from "@/controllers/useAdminNotes";
 import { AdminNoteFormModal } from "@/views/AdminNoteFormModal";
 import { confirmDialog } from "@/lib/confirm";
 import { AdminNote } from "@/models";
 
-// Full-admin scratchpad (/admin/notes) — free-form notes with no connection
-// to any order or customer (see OrderNoteField for an order's own notes).
+// Staff scratchpad (/admin/notes) — free-form notes with no connection to
+// any order or customer (see OrderNoteField for an order's own notes).
+// Delegable like everything else (notes:manage); admins always have it.
 export function AdminNotesView() {
-  const { isChecking, isAllowed } = useRequireAdmin();
+  const { isChecking, isAllowed } = useRequirePermission("notes:manage");
   const { notes, isLoading, pendingId, upsert, remove } = useAdminNotes();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -50,7 +51,7 @@ export function AdminNotesView() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold mb-1">Notes</h1>
-          <p className="text-sm text-muted">Your own scratchpad — not shown anywhere on the storefront.</p>
+          <p className="text-sm text-muted">A shared scratchpad for staff — not shown anywhere on the storefront.</p>
         </div>
         <button
           onClick={openAddForm}

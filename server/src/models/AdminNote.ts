@@ -1,7 +1,7 @@
 import { Schema, model, Document, Types } from "mongoose";
 
-// Admin's own scratchpad (/admin/notes) — full-admin only, nothing to do
-// with a customer order (see Order.ts's internalNoteComments for that).
+// Staff scratchpad (/admin/notes, delegable via "notes:manage") — nothing
+// to do with a customer order (see Order.ts's internalNoteComments for that).
 export interface IAdminNote extends Document {
   title: string;
   content: string;

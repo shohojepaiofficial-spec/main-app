@@ -14,6 +14,7 @@ export const ALL_PERMISSIONS = [
   "locations:manage",
   "faq:manage",
   "pages:manage",
+  "notes:manage",
 ] as const;
 export type Permission = (typeof ALL_PERMISSIONS)[number];
 
@@ -31,6 +32,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "locations:manage": "Manage store locations",
   "faq:manage": "Manage FAQs",
   "pages:manage": "Manage legal pages",
+  "notes:manage": "Manage dashboard notes",
 };
 
 export type UserRole = "user" | "coadmin" | "admin";
