@@ -52,7 +52,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
       <DashboardSidebar />
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <StaffTwoFactorBanner />
         <EmailVerificationBanner />
         <PageHelpPanel />

@@ -473,9 +473,9 @@ export function OrderCourierPanel({
 
       {hasCourier && mode === "idle" && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background p-3 text-xs">
-          <div>
+          <div className="min-w-0">
             <p className="font-medium">
-              {isPathao ? "Pathao" : order.courierName || "Courier"} &middot; <span className="font-mono">{order.courierConsignmentId}</span>
+              {isPathao ? "Pathao" : order.courierName || "Courier"} &middot; <span className="font-mono break-all">{order.courierConsignmentId}</span>
             </p>
             <p className="text-muted">
               {order.courierTrackingStatus ?? "Status unknown"}
@@ -533,7 +533,7 @@ export function OrderCourierPanel({
           {waitedTooLong && (
             <p className="text-amber-900">
               Pathao hasn&apos;t confirmed yet. Check that the Merchant Order ID on Pathao is exactly{" "}
-              <span className="font-mono">{order._id}</span>, or enter the consignment number by hand.
+              <span className="font-mono break-all">{order._id}</span>, or enter the consignment number by hand.
             </p>
           )}
           <div className="flex flex-wrap gap-2">

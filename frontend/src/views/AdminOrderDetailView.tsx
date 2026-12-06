@@ -125,7 +125,7 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
 
       {/* Top bar */}
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-lg border border-border bg-surface p-4">
-        <div>
+        <div className="min-w-0">
           <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
             Order {orderNumber(order)}
             <span className={`rounded-full px-2 py-0.5 text-xs font-medium uppercase ${ORDER_STATUS_CLASS[order.status]}`}>
@@ -168,7 +168,7 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="flex flex-col gap-6">
+        <div className="min-w-0 flex flex-col gap-6">
           <section className="rounded-lg border border-border bg-surface p-4">
             <h2 className="mb-4 text-sm font-semibold">Progress</h2>
             <StaffOrderTimeline steps={steps} renderAction={renderAction} />
@@ -214,7 +214,7 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
           </section>
         </div>
 
-        <aside className="flex flex-col gap-6">
+        <aside className="min-w-0 flex flex-col gap-6">
           <section className="rounded-lg border border-border bg-surface p-4 text-sm">
             <h2 className="mb-2 text-sm font-semibold">Deliver to</h2>
             <p className="font-medium">{order.shippingAddress.fullName}</p>
