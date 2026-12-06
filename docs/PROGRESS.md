@@ -1931,3 +1931,16 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
 - Left: deploy; as admin add/edit/delete a note at `/admin/notes`; on an
   order's staff detail page add two comments and confirm both show, oldest
   first, and the layout doesn't overflow on a phone-width screen.
+
+## 2026-12-06 (follow-up): About Us drops its hardcoded fallback
+- `/about` kept its old hand-written sections (who-we-are, how-shopping-works,
+  contact info, start-shopping links) as a fallback until the page was
+  customized at `/admin/legal-pages` — on request, removed outright. `/about`
+  now behaves exactly like the other four legal pages: the admin's saved
+  blocks if any exist, otherwise a plain "This page hasn't been added yet."
+  (same copy and pattern as `/shipping`'s page.tsx). The page's own
+  title/description metadata, canonical URL, `AboutPage`/`BreadcrumbList`
+  JSON-LD, and the `getLegalPage("about")` call are all unchanged — only the
+  removed-page fallback UI changed.
+- Left: deploy; confirm `/about` shows the "not added yet" placeholder until
+  content is saved at `/admin/legal-pages/about`, same as the other pages.
