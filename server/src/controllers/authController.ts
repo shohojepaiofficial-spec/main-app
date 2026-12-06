@@ -381,6 +381,16 @@ export const verifyEmail = async (req: Request, res: Response) => {
   }).select("+emailVerificationTokenHash +emailVerificationExpires");
 
   if (!user) {
+    // Distinguishes "token genuinely doesn't match/expired" from "the DB
+    // query itself came back empty for some other reason" (e.g. a transient
+    // connection blip) — otherwise both look identical to the user and
+    // there's no way to tell which one happened after the fact.
+    const staleMatch = await User.findOne({ emailVerificationTokenHash: hashToken(token) }).select("+emailVerificationExpires");
+    console.error(
+      staleMatch
+        ? `verifyEmail: token matched a user but was expired (expired at ${staleMatch.emailVerificationExpires?.toISOString()})`
+        : "verifyEmail: no user matched this token hash at all"
+    );
     return res.status(400).json({ message: "This verification link is invalid or has expired" });
   }
 

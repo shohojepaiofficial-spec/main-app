@@ -8,8 +8,15 @@ export const connectDB = async (): Promise<void> => {
     return;
   }
 
+  mongoose.connection.on("disconnected", () => console.error("MongoDB disconnected"));
+  mongoose.connection.on("reconnected", () => console.log("MongoDB reconnected"));
+
   try {
-    await mongoose.connect(uri);
+    // retryWrites/retryReads are on by default via the +srv connection
+    // string, but spelled out here so a transient blip on Atlas's side
+    // (replica election, brief network hiccup) gets retried by the driver
+    // instead of surfacing as a one-off failure to whichever request hit it.
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000, retryWrites: true, retryReads: true });
     console.log("MongoDB connected");
   } catch (error) {
     console.error("MongoDB connection error:", error);
