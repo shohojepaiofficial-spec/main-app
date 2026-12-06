@@ -1944,3 +1944,48 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   removed-page fallback UI changed.
 - Left: deploy; confirm `/about` shows the "not added yet" placeholder until
   content is saved at `/admin/legal-pages/about`, same as the other pages.
+
+## 2026-12-06 (follow-up 2): Reply to contact messages from the dashboard
+- Clicking "Reply by email" on `/admin/messages` always opened the device's
+  default mail app (e.g. Outlook), not the Namecheap Private Email webmail —
+  that's an OS-level mailto: handler choice, not something the site controls.
+  Added a real alternative: a reply box on each message that sends straight
+  to the customer via Resend (`POST /contact/:id/reply`, same transactional
+  "from" identity as account/order emails), with `reply_to` set to the
+  dashboard's configured transactional address so a reply back from the
+  customer lands in the real mailbox through normal email delivery.
+- `ContactMessage.replies` (new, oldest first) logs every dashboard reply
+  with who sent it and when — this is the dashboard's own record, not a
+  mirror of a Sent folder: the message was never sent through Namecheap's
+  servers, only through Resend's API, so nothing appears in Namecheap's own
+  Sent folder for it. The "reply_to" header is what makes the customer's
+  own reply-back land in the real inbox, not this feature itself.
+- Known gap, by design: if the customer replies by email directly (landing
+  in the real mailbox via the `reply_to` header) rather than through the
+  storefront, that reply never reaches this app and won't appear in the
+  dashboard thread — only staff replies sent from here are logged.
+- `getEmailAddress(purpose)` added to `emailRouting.ts` (the raw address,
+  no display name, for a `replyTo` header) alongside the existing
+  `getEmailFrom` (combined `"Name <address>"`, for the `from` header).
+- Checks: backend `tsc --noEmit` and `vitest run` (644 tests) clean; frontend
+  `tsc --noEmit` and `eslint` clean on every changed file. Not yet tried
+  through a browser.
+- Left: deploy; reply to a real contact message from `/admin/messages` and
+  confirm it arrives in the customer's inbox, the reply is logged in the
+  thread, and replying to that email from the customer's side lands in the
+  configured transactional mailbox.
+
+## 2026-12-06 (follow-up 3): Campaign emails get a plain-text part
+- Audited email routing end to end at the user's request. Every send already
+  used the right "from" purpose and included a plain-text alternative except
+  one: campaign emails (`campaignController.ts`) were HTML-only — exactly
+  what `sendEmail.ts`'s own doc comment flags as a classic spam heuristic,
+  and the highest-volume, most spam-sensitive send in the app. Added
+  `htmlToText()` to derive a plain-text version from the admin's HTML body
+  (including the unsubscribe footer) so every campaign send now carries both
+  parts, matching every other email in the app.
+- Checks: backend `tsc --noEmit` and `vitest run` (642 tests, before the
+  contact-reply feature above added 2 more) clean.
+- Left: deploy; send a test campaign and confirm the received email has a
+  plain-text part (most mail clients show this under "view original"/"show
+  details", not in the normal reading view).

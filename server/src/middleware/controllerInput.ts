@@ -30,7 +30,7 @@ const fields: Record<string, string> = {
   createStoreLocation: "name address phone mapUrl", updateStoreLocation: "name address phone mapUrl removeImages isActive", moveStoreLocation: "direction",
   createFaq: "question questionBn answer answerBn", updateFaq: "question questionBn answer answerBn isActive", moveFaq: "direction",
   updateLegalPage: "title blocks", resetLegalPage: "",
-  submitContactMessage: "name email subject message", markMessageRead: "isRead",
+  submitContactMessage: "name email subject message", markMessageRead: "isRead", replyToMessage: "text",
   createAdminNote: "title content", updateAdminNote: "title content",
   addOrderNote: "text",
 };

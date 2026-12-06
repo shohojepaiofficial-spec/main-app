@@ -20,6 +20,16 @@ export async function getEmailFrom(purpose: EmailPurpose): Promise<string | unde
   return name ? `${name} <${address}>` : address;
 }
 
+// The raw "from" address for a purpose, with no display name — for a
+// `replyTo` header rather than the `from` header itself (see
+// contactController.ts#replyToMessage: a dashboard reply's `reply_to` should
+// be the real mailbox so the customer's reply back lands there, not a
+// "Name <address>" string a mail client would reject in that header).
+export async function getEmailAddress(purpose: EmailPurpose): Promise<string | undefined> {
+  const settings = await SiteSettings.findOne({ key: "site" }).select("emailRouting").lean();
+  return settings?.emailRouting?.[purpose] || process.env.EMAIL_FROM?.replace(/^.*<(.+)>$/, "$1");
+}
+
 // Where a contact-form submission notification is sent. Dashboard-only, on
 // purpose — no env-var fallback (unlike getEmailFrom's EMAIL_FROM fallback),
 // since this is an inbox the store owner picks and expects to actually

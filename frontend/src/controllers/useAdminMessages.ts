@@ -8,6 +8,7 @@ import { ContactMessage } from "@/models";
 export function useAdminMessages() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [replyingId, setReplyingId] = useState<string | null>(null);
 
   const reload = () => {
     setIsLoading(true);
@@ -57,5 +58,18 @@ export function useAdminMessages() {
     }
   };
 
-  return { messages, isLoading, reload, setRead, remove };
+  const reply = async (id: string, text: string) => {
+    setReplyingId(id);
+    try {
+      const updated = await contactService.replyToMessage(id, text);
+      setMessages((prev) => prev.map((m) => (m._id === id ? updated : m)));
+      toast.success("Reply sent");
+    } catch {
+      toast.error("Failed to send reply");
+    } finally {
+      setReplyingId(null);
+    }
+  };
+
+  return { messages, isLoading, reload, setRead, remove, replyingId, reply };
 }

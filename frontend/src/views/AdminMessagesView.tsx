@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { Mail, MailOpen, Trash2 } from "lucide-react";
+import { Mail, MailOpen, Trash2, Send } from "lucide-react";
 import { useRequirePermission } from "@/controllers/useRequirePermission";
 import { useAdminMessages } from "@/controllers/useAdminMessages";
 import { confirmDialog } from "@/lib/confirm";
@@ -10,18 +10,30 @@ import { ContactMessage } from "@/models";
 
 function MessageRow({
   message,
+  isReplying,
   onToggleRead,
   onDelete,
+  onReply,
 }: {
   message: ContactMessage;
+  isReplying: boolean;
   onToggleRead: () => void;
   onDelete: () => void;
+  onReply: (text: string) => void;
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [replyText, setReplyText] = useState("");
 
   const onOpen = () => {
     setIsExpanded((prev) => !prev);
     if (!message.isRead) onToggleRead();
+  };
+
+  const submitReply = () => {
+    const text = replyText.trim();
+    if (!text) return;
+    onReply(text);
+    setReplyText("");
   };
 
   return (
@@ -42,8 +54,9 @@ function MessageRow({
 
       {isExpanded && (
         <div className="mt-3 border-t border-border pt-3">
-          <p className="whitespace-pre-wrap text-sm">{message.message}</p>
-          <div className="mt-3 flex items-center gap-3">
+          <p className="whitespace-pre-wrap break-words text-sm">{message.message}</p>
+
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             <a
               href={`mailto:${message.email}`}
               className="text-xs font-medium text-primary hover:underline"
@@ -64,6 +77,43 @@ function MessageRow({
               <Trash2 size={12} /> Delete
             </button>
           </div>
+
+          <div className="mt-4 border-t border-border pt-3">
+            <p className="mb-2 text-xs font-medium text-muted">Replies sent from the dashboard</p>
+
+            {message.replies.length > 0 && (
+              <ul className="mb-3 flex max-h-56 flex-col gap-2 overflow-y-auto rounded-md border border-border bg-background p-2">
+                {message.replies.map((reply, index) => (
+                  <li key={index} className="rounded-md bg-surface p-2 text-sm">
+                    <p className="whitespace-pre-wrap break-words">{reply.text}</p>
+                    <p className="mt-1 text-[11px] text-muted">
+                      {reply.byName} &middot; {format(new Date(reply.at), "d MMM yyyy, h:mm a")}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <textarea
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                rows={3}
+                placeholder={`Reply to ${message.name}...`}
+                className="w-full min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+              />
+              <button
+                onClick={submitReply}
+                disabled={isReplying || !replyText.trim()}
+                className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50 sm:self-start"
+              >
+                <Send size={12} /> {isReplying ? "Sending..." : "Send reply"}
+              </button>
+            </div>
+            <p className="mt-1.5 text-[11px] text-muted">
+              Sent as an email to {message.email}. If they reply back, it lands in the usual mailbox, not here.
+            </p>
+          </div>
         </div>
       )}
     </div>
@@ -72,7 +122,7 @@ function MessageRow({
 
 export function AdminMessagesView() {
   const { isChecking, isAllowed } = useRequirePermission("messages:manage");
-  const { messages, isLoading, setRead, remove } = useAdminMessages();
+  const { messages, isLoading, setRead, remove, replyingId, reply } = useAdminMessages();
 
   if (isChecking || !isAllowed) {
     return (
@@ -94,7 +144,7 @@ export function AdminMessagesView() {
   const unreadCount = messages.filter((m) => !m.isRead).length;
 
   return (
-    <main className="p-6">
+    <main className="p-4 sm:p-6">
       <div className="mb-6">
         <h1 className="mb-1 text-xl font-semibold">Messages</h1>
         <p className="text-sm text-muted">
@@ -113,8 +163,10 @@ export function AdminMessagesView() {
             <MessageRow
               key={message._id}
               message={message}
+              isReplying={replyingId === message._id}
               onToggleRead={() => setRead(message._id, !message.isRead)}
               onDelete={() => onDelete(message)}
+              onReply={(text) => reply(message._id, text)}
             />
           ))}
         </div>

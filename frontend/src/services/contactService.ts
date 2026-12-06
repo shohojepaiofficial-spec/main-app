@@ -27,3 +27,8 @@ export const markMessageRead = async (id: string, isRead: boolean): Promise<Cont
 export const deleteContactMessage = async (id: string): Promise<void> => {
   await api.delete(`/contact/${id}`);
 };
+
+export const replyToMessage = async (id: string, text: string): Promise<ContactMessage> => {
+  const { data } = await api.post<ContactMessage>(`/contact/${id}/reply`, { text });
+  return data;
+};

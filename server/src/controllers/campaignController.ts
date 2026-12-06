@@ -12,6 +12,22 @@ import { AuthRequest } from "../middleware/auth";
 const ALL_CHANNELS: CampaignChannel[] = ["email", "sms"];
 const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:3000";
 
+// A plain-text alternative derived from the admin's HTML — sendEmail.ts's
+// own doc comment flags an HTML-only send to a real customer as a classic
+// spam heuristic, and a campaign (unlike every other email this app sends)
+// is admin-authored HTML with no separate text version to pass through.
+function htmlToText(html: string): string {
+  return html
+    .replace(/<(br|\/p|\/div|\/li|\/h[1-6])\s*\/?>(\n)?/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 const shapeCampaign = (campaign: InstanceType<typeof Campaign>) => ({
   _id: campaign.id,
   title: campaign.title,
@@ -111,8 +127,9 @@ export const createCampaign = async (req: AuthRequest, res: Response) => {
         // out, and works with no login (see authController.ts#unsubscribeFromMarketing).
         const unsubscribeUrl = `${CLIENT_URL}/unsubscribe?uid=${recipient.id}&token=${generateUnsubscribeToken(recipient.id as string)}`;
         const bodyWithFooter = `${emailBody!.trim()}<hr style="margin-top:24px;border:none;border-top:1px solid #e5e5e5" /><p style="font-size:11px;color:#888">Don't want these emails? <a href="${unsubscribeUrl}">Unsubscribe</a></p>`;
+        const textWithFooter = `${htmlToText(emailBody!.trim())}\n\n---\nDon't want these emails? Unsubscribe: ${unsubscribeUrl}`;
         try {
-          await sendEmail({ to: recipient.email, subject: emailSubject!.trim(), html: bodyWithFooter, purpose: "marketing" });
+          await sendEmail({ to: recipient.email, subject: emailSubject!.trim(), html: bodyWithFooter, text: textWithFooter, purpose: "marketing" });
           recipientLog.push({ user: recipient.id, name: recipient.name, channel: "email", status: "sent" });
         } catch (err) {
           recipientLog.push({

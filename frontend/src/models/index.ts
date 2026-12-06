@@ -546,6 +546,10 @@ export interface ContactMessage {
   subject: string;
   message: string;
   isRead: boolean;
+  // Sent from /admin/messages via the server — oldest first, a new reply is
+  // always appended last. The dashboard's own record, not a mirror of the
+  // real mailbox's Sent folder.
+  replies: { text: string; at: string; byName: string }[];
   createdAt: string;
 }
 
