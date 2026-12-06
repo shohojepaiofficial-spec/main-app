@@ -7,6 +7,7 @@ import { recordAuditEvent } from "../utils/auditLog";
 import { isSafeBannerHref } from "./bannerController";
 
 const DEFAULT_TITLES: Record<LegalPageSlug, string> = {
+  about: "About Us",
   shipping: "Shipping & Delivery",
   returns: "Returns & Exchanges",
   privacy: "Privacy Policy",

@@ -218,7 +218,7 @@ export interface Faq {
 // A storefront policy page (Shipping & Delivery, Returns & Exchanges,
 // Privacy Policy, Terms of Service), managed at /admin/legal-pages. A fixed
 // set of four slugs — no add/delete/reorder like Faq.
-export const LEGAL_PAGE_SLUGS = ["shipping", "returns", "privacy", "terms"] as const;
+export const LEGAL_PAGE_SLUGS = ["about", "shipping", "returns", "privacy", "terms"] as const;
 export type LegalPageSlug = (typeof LEGAL_PAGE_SLUGS)[number];
 
 // A page's content is an ordered list of blocks — not just one free-text

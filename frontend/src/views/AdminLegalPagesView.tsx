@@ -24,10 +24,11 @@ export function AdminLegalPagesView() {
         <div>
           <h1 className="text-xl font-semibold">Legal pages</h1>
           <p className="text-sm text-muted">
-            Edit the Shipping &amp; Delivery, Returns &amp; Exchanges, Privacy Policy and Terms of
-            Service pages without a code change. A page nobody has written yet shows nothing on
-            the live site — no placeholder text. Open one page to edit it — each page loads and
-            saves on its own, so editing one never has to load the other three.
+            Edit the About Us, Shipping &amp; Delivery, Returns &amp; Exchanges, Privacy Policy and
+            Terms of Service pages without a code change. About Us falls back to its default
+            write-up until customized; the other four show nothing until written. Open one page to
+            edit it — each page loads and saves on its own, so editing one never has to load the
+            others.
           </p>
         </div>
       </div>

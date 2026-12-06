@@ -4,7 +4,7 @@ import { Schema, model, Document } from "mongoose";
 // /admin/legal-pages instead of only in code. Each slug is a fixed,
 // pre-known page — there's no add/delete/reorder like Faq/StoreLocation,
 // just "customize this one or leave it on the built-in default text".
-export const LEGAL_PAGE_SLUGS = ["shipping", "returns", "privacy", "terms"] as const;
+export const LEGAL_PAGE_SLUGS = ["about", "shipping", "returns", "privacy", "terms"] as const;
 export type LegalPageSlug = (typeof LEGAL_PAGE_SLUGS)[number];
 
 // A page's content is an ordered list of blocks rather than one free-text

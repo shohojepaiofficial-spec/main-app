@@ -12,6 +12,7 @@ import { IMAGE_ACCEPT, imageUploadError } from "@/lib/imageUpload";
 import { LegalBlock, LegalPageSlug } from "@/models";
 
 const PAGE_PATHS: Record<LegalPageSlug, string> = {
+  about: "/about",
   shipping: "/shipping",
   returns: "/returns",
   privacy: "/privacy",

@@ -6,6 +6,8 @@ import { toJsonLdScript } from "@/lib/jsonLd";
 import { toTelLink } from "@/lib/phone";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { getContactInfo } from "@/services/siteSettingsService";
+import { getLegalPage } from "@/services/legalPageService";
+import { LegalPageContent } from "@/views/LegalPageContent";
 
 const title = "About Us";
 const description =
@@ -47,7 +49,7 @@ const breadcrumbJsonLd = {
 };
 
 export default async function AboutPage() {
-  const contact = await getContactInfo();
+  const [contact, customPage] = await Promise.all([getContactInfo(), getLegalPage("about")]);
 
   return (
     <main className="mx-auto max-w-3xl px-6 pb-16 pt-[calc(var(--navbar-height)+2rem)]">
@@ -63,12 +65,17 @@ export default async function AboutPage() {
       <div className="mb-6 flex items-center gap-3">
         <Store size={24} className="text-primary" />
         <h1 className="text-2xl font-semibold">
-          <T k="about.heading" vars={{ name: SITE_NAME }}>
-            {"About {name}"}
-          </T>
+          {customPage?.title ?? (
+            <T k="about.heading" vars={{ name: SITE_NAME }}>
+              {"About {name}"}
+            </T>
+          )}
         </h1>
       </div>
 
+      {customPage ? (
+        <LegalPageContent page={customPage} />
+      ) : (
       <div className="flex flex-col gap-6 text-sm text-muted">
         <section>
           <h2 className="mb-1 text-base font-semibold text-foreground">
@@ -181,6 +188,7 @@ export default async function AboutPage() {
           </ul>
         </section>
       </div>
+      )}
     </main>
   );
 }

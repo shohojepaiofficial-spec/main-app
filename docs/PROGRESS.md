@@ -1883,3 +1883,25 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
 - Left: deploy; submit the contact form and confirm the notification only
   arrives once `/admin/settings` has a Contact-form messages address set,
   and that replying to it goes to the customer, not to the from-address.
+
+### 2026-12-06: About Us is now dashboard-editable (fifth legal page)
+- `/about` previously had no customization path — every other storefront
+  policy page (Shipping & Delivery, Returns & Exchanges, Privacy Policy,
+  Terms of Service) was already editable at `/admin/legal-pages` via
+  `LegalPage`'s block editor (text/image/button blocks). Added `"about"` to
+  `LEGAL_PAGE_SLUGS` (`server/src/models/LegalPage.ts`,
+  `frontend/src/models/index.ts`) and `DEFAULT_TITLES`
+  (`legalPageController.ts`) so it goes through the same model, routes and
+  admin editor as the other four, no new backend code needed.
+- Unlike the other four (which show "not added yet" until written),
+  `frontend/src/app/(public)/about/page.tsx` keeps its existing rich default
+  write-up (who-we-are, how-shopping-works, contact info, JSON-LD) as the
+  fallback when no admin content exists yet, and switches to
+  `LegalPageContent` only once the page is customized — About Us already had
+  good default copy, so there was no reason to blank it like the other four.
+- Added `docs/ABOUT_US_CONTENT.md` (content to paste into the block editor if
+  the owner wants to customize it), matching the format of the existing
+  `SHIPPING_DELIVERY_CONTENT.md` / `RETURN_EXCHANGE_CONTENT.md` /
+  `PRIVACY_POLICY_CONTENT.md` / `TERMS_OF_SERVICE_CONTENT.md`.
+- Left: deploy; confirm `/admin/legal-pages` lists "About Us" alongside the
+  other four and that editing/resetting it behaves the same way.
