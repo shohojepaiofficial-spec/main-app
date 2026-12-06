@@ -59,8 +59,11 @@ const siteSettingsInput = z.object({
   }).strict().optional(),
   emailRouting: z.object({
     contact: z.string().max(200).optional(),
-    transactional: z.string().max(200).optional(),
-    transactionalName: z.string().max(100).optional(),
+    contactName: z.string().max(100).optional(),
+    order: z.string().max(200).optional(),
+    orderName: z.string().max(100).optional(),
+    account: z.string().max(200).optional(),
+    accountName: z.string().max(100).optional(),
     marketing: z.string().max(200).optional(),
     marketingName: z.string().max(100).optional(),
   }).strict().optional(),

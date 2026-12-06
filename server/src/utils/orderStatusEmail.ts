@@ -156,5 +156,5 @@ async function sendOrderStatusEmail(orderId: string, event: OrderEmailEvent, pre
     previousStatus,
     paymentReceived: !!order.bkashTrxID,
   });
-  await sendEmail({ to: order.user.email, ...email });
+  await sendEmail({ to: order.user.email, ...email, purpose: "order" });
 }

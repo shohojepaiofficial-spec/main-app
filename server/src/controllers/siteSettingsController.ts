@@ -33,8 +33,11 @@ const shapeFull = (settings: ISiteSettings | null) => ({
   contact: shapeContact(settings),
   emailRouting: {
     contact: settings?.emailRouting?.contact ?? "",
-    transactional: settings?.emailRouting?.transactional ?? "",
-    transactionalName: settings?.emailRouting?.transactionalName ?? "",
+    contactName: settings?.emailRouting?.contactName ?? "",
+    order: settings?.emailRouting?.order ?? "",
+    orderName: settings?.emailRouting?.orderName ?? "",
+    account: settings?.emailRouting?.account ?? "",
+    accountName: settings?.emailRouting?.accountName ?? "",
     marketing: settings?.emailRouting?.marketing ?? "",
     marketingName: settings?.emailRouting?.marketingName ?? "",
   },
@@ -80,15 +83,17 @@ export const updateSiteSettings = async (req: AuthRequest, res: Response) => {
     whatsappNumber = msisdn;
   }
 
-  const emails: Partial<Record<"contact" | "transactional" | "marketing", string>> = {};
-  for (const key of ["contact", "transactional", "marketing"] as const) {
+  const emails: Partial<Record<"contact" | "order" | "account" | "marketing", string>> = {};
+  for (const key of ["contact", "order", "account", "marketing"] as const) {
     const value = text(emailIn[key]);
     if (value && !EMAIL_RE.test(value)) {
       return res.status(400).json({ message: `The ${key} email address isn't valid.` });
     }
     if (value) emails[key] = value.toLowerCase();
   }
-  const transactionalName = text(emailIn.transactionalName);
+  const contactName = text(emailIn.contactName);
+  const orderName = text(emailIn.orderName);
+  const accountName = text(emailIn.accountName);
   const marketingName = text(emailIn.marketingName);
 
   const contactPhone = text(contactIn.phone);
@@ -105,8 +110,11 @@ export const updateSiteSettings = async (req: AuthRequest, res: Response) => {
   if (!instagramUrl) unset["social.instagramUrl"] = 1;
   if (!whatsappNumber) unset["social.whatsappNumber"] = 1;
   if (!emails.contact) unset["emailRouting.contact"] = 1;
-  if (!emails.transactional) unset["emailRouting.transactional"] = 1;
-  if (!transactionalName) unset["emailRouting.transactionalName"] = 1;
+  if (!contactName) unset["emailRouting.contactName"] = 1;
+  if (!emails.order) unset["emailRouting.order"] = 1;
+  if (!orderName) unset["emailRouting.orderName"] = 1;
+  if (!emails.account) unset["emailRouting.account"] = 1;
+  if (!accountName) unset["emailRouting.accountName"] = 1;
   if (!emails.marketing) unset["emailRouting.marketing"] = 1;
   if (!marketingName) unset["emailRouting.marketingName"] = 1;
   if (!contactPhone) unset["contact.phone"] = 1;
@@ -121,8 +129,11 @@ export const updateSiteSettings = async (req: AuthRequest, res: Response) => {
         ...(instagramUrl ? { "social.instagramUrl": instagramUrl } : {}),
         ...(whatsappNumber ? { "social.whatsappNumber": whatsappNumber } : {}),
         ...(emails.contact ? { "emailRouting.contact": emails.contact } : {}),
-        ...(emails.transactional ? { "emailRouting.transactional": emails.transactional } : {}),
-        ...(transactionalName ? { "emailRouting.transactionalName": transactionalName } : {}),
+        ...(contactName ? { "emailRouting.contactName": contactName } : {}),
+        ...(emails.order ? { "emailRouting.order": emails.order } : {}),
+        ...(orderName ? { "emailRouting.orderName": orderName } : {}),
+        ...(emails.account ? { "emailRouting.account": emails.account } : {}),
+        ...(accountName ? { "emailRouting.accountName": accountName } : {}),
         ...(emails.marketing ? { "emailRouting.marketing": emails.marketing } : {}),
         ...(marketingName ? { "emailRouting.marketingName": marketingName } : {}),
         ...(contactPhone ? { "contact.phone": contactPhone } : {}),

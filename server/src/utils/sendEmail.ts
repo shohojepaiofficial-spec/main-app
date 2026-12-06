@@ -17,10 +17,11 @@ interface SendEmailOptions {
   // heuristics; every call site that sends to a real customer (rather than
   // just the store owner) should pass one rather than let this go without.
   text?: string;
-  // Which admin-configured "from" address to send as (Site Settings
-  // dashboard) — "transactional" (the default) for account/order emails,
-  // "marketing" for campaign sends. Falls back to EMAIL_FROM when the
-  // dashboard hasn't set one for this purpose.
+  // Which admin-configured "from" identity to send as (Site Settings
+  // dashboard) — "account" (the default), "order", "contact" or "marketing".
+  // No env-var fallback: an identity with nothing set in the dashboard fails
+  // the send with a clear error (see postToResend below) rather than
+  // silently reusing some old address from the server's environment.
   purpose?: EmailPurpose;
   // Where a reply to this email should land — e.g. the contact-form
   // submitter's own address, so clicking "reply" in the mailbox goes back
@@ -30,12 +31,11 @@ interface SendEmailOptions {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function postToResend({ to, subject, html, text, purpose = "transactional", replyTo }: SendEmailOptions): Promise<void> {
+async function postToResend({ to, subject, html, text, purpose = "account", replyTo }: SendEmailOptions): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = (await getEmailFrom(purpose)) || process.env.EMAIL_FROM;
-  if (!apiKey || !from) {
-    throw new Error("RESEND_API_KEY / EMAIL_FROM not configured");
-  }
+  if (!apiKey) throw new Error("RESEND_API_KEY not configured");
+  const from = await getEmailFrom(purpose);
+  if (!from) throw new Error(`No "from" address configured for "${purpose}" emails — set it in /admin/settings.`);
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",

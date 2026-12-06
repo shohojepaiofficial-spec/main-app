@@ -11,21 +11,26 @@ export interface ISiteSettings extends Document {
     // the hardcoded WHATSAPP_NUMBER it replaces (see utils/phone.ts).
     whatsappNumber?: string;
   };
+  // Four independent sending identities (SEC/WORK-22 follow-up, 2026-12-06):
+  // each is its own real mailbox address + display name, combined into
+  // `"Name <address>"` for the Resend "from" header. The name is a separate
+  // field because <input type="email"> (and most mail UIs) reject that
+  // combined format if typed directly. `contact` doubles as both the
+  // destination for a new contact-form notification AND the identity a
+  // dashboard reply (contactController.ts#replyToMessage) sends from — one
+  // real mailbox, used both ways, rather than a notify-only address that
+  // can't itself send. There is deliberately no env-var fallback for any of
+  // these (see utils/emailRouting.ts) — an unset purpose fails the send with
+  // a clear error instead of silently reusing an old, possibly-abandoned
+  // address from Railway's environment.
   emailRouting: {
-    // Where a contact-form submission is sent.
     contact?: string;
-    // "From" address for account/order emails (verification, password
-    // reset, order status, 2FA, review replies, role changes, sign-in
-    // alerts, return updates).
-    transactional?: string;
-    // Display name paired with `transactional`, e.g. "Shohoje Pai" — combined
-    // into `"Name <address>"` for the Resend "from" header. Kept as a
-    // separate field because <input type="email"> (and most mail UIs) reject
-    // that combined format if typed directly.
-    transactionalName?: string;
-    // "From" address for campaign (marketing) emails.
+    contactName?: string;
+    order?: string;
+    orderName?: string;
+    account?: string;
+    accountName?: string;
     marketing?: string;
-    // Display name paired with `marketing`, same reasoning as transactionalName.
     marketingName?: string;
   };
   // Public contact details shown in the navbar top bar, footer, the Contact
@@ -55,8 +60,11 @@ const socialSchema = new Schema(
 const emailRoutingSchema = new Schema(
   {
     contact: { type: String, trim: true, lowercase: true, maxlength: 200 },
-    transactional: { type: String, trim: true, lowercase: true, maxlength: 200 },
-    transactionalName: { type: String, trim: true, maxlength: 100 },
+    contactName: { type: String, trim: true, maxlength: 100 },
+    order: { type: String, trim: true, lowercase: true, maxlength: 200 },
+    orderName: { type: String, trim: true, maxlength: 100 },
+    account: { type: String, trim: true, lowercase: true, maxlength: 200 },
+    accountName: { type: String, trim: true, maxlength: 100 },
     marketing: { type: String, trim: true, lowercase: true, maxlength: 200 },
     marketingName: { type: String, trim: true, maxlength: 100 },
   },

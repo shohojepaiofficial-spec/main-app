@@ -5,6 +5,9 @@ import toast from "react-hot-toast";
 import * as contactService from "@/services/contactService";
 import { ContactMessage } from "@/models";
 
+const errorMessage = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? fallback;
+
 export function useAdminMessages() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,8 +67,8 @@ export function useAdminMessages() {
       const updated = await contactService.replyToMessage(id, text);
       setMessages((prev) => prev.map((m) => (m._id === id ? updated : m)));
       toast.success("Reply sent");
-    } catch {
-      toast.error("Failed to send reply");
+    } catch (err) {
+      toast.error(errorMessage(err, "Failed to send reply"));
     } finally {
       setReplyingId(null);
     }

@@ -45,7 +45,9 @@ describe("admin settings", () => {
     expect(json).toHaveBeenCalledWith({
       social: { facebookUrl: "", instagramUrl: "", whatsappNumber: "" },
       contact: { phone: "", email: "", address: "" },
-      emailRouting: { contact: "", transactional: "", transactionalName: "", marketing: "", marketingName: "" },
+      emailRouting: {
+        contact: "", contactName: "", order: "", orderName: "", account: "", accountName: "", marketing: "", marketingName: "",
+      },
     });
   });
 });

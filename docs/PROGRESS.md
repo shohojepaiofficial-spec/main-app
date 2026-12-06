@@ -2009,3 +2009,52 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   separate UI needed) and can be granted it like anything else.
 - Left: deploy; grant a coadmin "Manage dashboard notes" at `/admin/users`
   and confirm the Notes link now appears for them and the page loads.
+
+## 2026-12-06 (follow-up 5): Email routing redesigned — 4 real identities, no silent fallback
+- User reported real confusion after testing the dashboard reply feature:
+  a reply showed as sent from `order@shohojepai.com` (not a dedicated
+  contact address), and separately, before any dashboard address was set at
+  all, the app had silently sent mail from an old `EMAIL_FROM` value in
+  Railway's environment that had been abandoned long ago and wasn't visible
+  anywhere in the dashboard. Root cause: the "Transactional" identity in
+  Site Settings was shared by *everything* non-marketing — order emails,
+  account emails, AND (by accident, since `replyToMessage` defaulted to it)
+  contact replies — and any purpose with nothing set fell back to the
+  invisible env var instead of failing loudly.
+- Redesigned `SiteSettings.emailRouting` from 2 from-identities (shared
+  "transactional" + "marketing") into 4 independent ones, each its own
+  address + display name: `contact` (contact-form notify destination *and*
+  the dashboard reply identity — one real mailbox, used both ways), `order`
+  (order status emails only), `account` (verification, reset, 2FA, review
+  replies, role changes, sign-in alerts, return updates) and `marketing`
+  (unchanged). `utils/emailRouting.ts#getEmailFrom`/`getEmailAddress` now
+  take one of these four purposes; `utils/sendEmail.ts`'s default `purpose`
+  changed from `"transactional"` to `"account"`.
+- **No env-var fallback at all, by design** (the user's explicit choice over
+  keeping `EMAIL_FROM` as a fallback): an identity left blank in
+  `/admin/settings` now fails that kind of email outright with
+  `No "from" address configured for "<purpose>" emails — set it in
+  /admin/settings` — visible in the response for a dashboard reply (502 with
+  that message) and in server logs for every fire-and-forget send (welcome,
+  verification, order status, etc.), instead of silently reusing a
+  forgotten address nobody can see. `EMAIL_FROM` is no longer read anywhere
+  in the codebase; `.env.example` updated to explain why.
+- `contactController.ts#replyToMessage` now always sends `purpose: "contact"`
+  (never `"transactional"`/`"account"`) — `order@...` (or any other
+  identity) can never appear on a contact reply again. `submitContactMessage`
+  also switched its notify destination from the old single `contact` string
+  field to `getEmailAddress("contact")`, same address, just renamed.
+- `/admin/settings`'s Email routing section now has 4 name+address pairs
+  (Contact, Orders, Account, Marketing) instead of 3 fields (one plain
+  address for contact, one name+address pair for "Transactional", one for
+  Marketing).
+- Checks: backend `tsc --noEmit` clean; `vitest run` — 644 tests, all green
+  except one pre-existing flaky timing test unrelated to this change
+  (`sessions.test.ts`, off-by-one-second, passes on rerun); frontend
+  `tsc --noEmit` and `eslint` clean on every changed file.
+- Left: deploy; set all four identities in `/admin/settings` on real,
+  verified-domain mailboxes; reply to a contact message and confirm it now
+  sends from the Contact address, not Orders; place a test order and confirm
+  status emails still send from Orders; temporarily blank one identity and
+  confirm that kind of email fails with the new clear error instead of
+  silently using another address.

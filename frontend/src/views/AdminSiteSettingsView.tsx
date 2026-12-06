@@ -98,41 +98,71 @@ function SettingsForm({ settings, onSave }: { settings: SiteSettings; onSave: (i
       <fieldset className="rounded-md border border-border bg-surface p-4">
         <legend className="px-1 text-sm font-semibold">Email routing</legend>
         <p className="mb-3 text-xs text-muted">
-          Which business mailbox (e.g. a Namecheap Private Email address on your own domain) each kind of email
-          uses. Leave a field blank to keep using the server&apos;s default address.
+          Four independent mailboxes (e.g. separate Namecheap Private Email addresses on your own domain) — each
+          kind of email always sends as its own name and address, never another one&apos;s. A blank identity blocks
+          that kind of email from sending at all (with a clear error) rather than silently reusing another address.
         </p>
         <div className="flex flex-col gap-3">
           <div>
-            <label className="text-sm font-medium" htmlFor="contactEmail">Contact-form messages</label>
-            <input
-              id="contactEmail"
-              type="email"
-              {...register("emailRouting.contact")}
-              placeholder="support@yourdomain.com"
-              className="mt-1 w-full rounded border border-border bg-background px-3 py-2 text-sm"
-            />
-            <p className="mt-1 text-xs text-muted">Where a customer&apos;s contact-form submission is sent.</p>
-          </div>
-          <div>
-            <label className="text-sm font-medium" htmlFor="transactionalEmail">Account &amp; order emails</label>
+            <label className="text-sm font-medium" htmlFor="contactEmail">Contact</label>
             <div className="mt-1 flex gap-2">
               <input
-                id="transactionalName"
-                {...register("emailRouting.transactionalName")}
+                id="contactName"
+                {...register("emailRouting.contactName")}
                 placeholder="Display name, e.g. Shohoje Pai"
                 className="w-full rounded border border-border bg-background px-3 py-2 text-sm"
               />
               <input
-                id="transactionalEmail"
+                id="contactEmail"
                 type="email"
-                {...register("emailRouting.transactional")}
-                placeholder="orders@yourdomain.com"
+                {...register("emailRouting.contact")}
+                placeholder="contact@yourdomain.com"
                 className="w-full rounded border border-border bg-background px-3 py-2 text-sm"
               />
             </div>
             <p className="mt-1 text-xs text-muted">
-              Sends as this name and address: verification, password reset, order status, 2FA, review replies, role
-              changes, sign-in alerts and return updates.
+              Where a customer&apos;s contact-form submission is sent, and the address a dashboard reply to them
+              sends from (Messages page). One real mailbox, used both ways.
+            </p>
+          </div>
+          <div>
+            <label className="text-sm font-medium" htmlFor="orderEmail">Orders</label>
+            <div className="mt-1 flex gap-2">
+              <input
+                id="orderName"
+                {...register("emailRouting.orderName")}
+                placeholder="Display name, e.g. Shohoje Pai"
+                className="w-full rounded border border-border bg-background px-3 py-2 text-sm"
+              />
+              <input
+                id="orderEmail"
+                type="email"
+                {...register("emailRouting.order")}
+                placeholder="order@yourdomain.com"
+                className="w-full rounded border border-border bg-background px-3 py-2 text-sm"
+              />
+            </div>
+            <p className="mt-1 text-xs text-muted">Order placed/confirmed/shipped/delivered/cancelled emails only.</p>
+          </div>
+          <div>
+            <label className="text-sm font-medium" htmlFor="accountEmail">Account</label>
+            <div className="mt-1 flex gap-2">
+              <input
+                id="accountName"
+                {...register("emailRouting.accountName")}
+                placeholder="Display name, e.g. Shohoje Pai"
+                className="w-full rounded border border-border bg-background px-3 py-2 text-sm"
+              />
+              <input
+                id="accountEmail"
+                type="email"
+                {...register("emailRouting.account")}
+                placeholder="accounts@yourdomain.com"
+                className="w-full rounded border border-border bg-background px-3 py-2 text-sm"
+              />
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              Verification, password reset, 2FA, review replies, role changes, sign-in alerts and return updates.
             </p>
           </div>
           <div>

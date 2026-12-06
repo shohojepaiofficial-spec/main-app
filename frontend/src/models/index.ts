@@ -858,10 +858,16 @@ export interface SiteSocialLinks {
   whatsappNumber: string;
 }
 
+// Four independent sending identities (2026-12-06) — see
+// server/src/models/SiteSettings.ts. `contact` doubles as both the
+// contact-form notify destination and the dashboard reply identity.
 export interface SiteEmailRouting {
   contact: string;
-  transactional: string;
-  transactionalName: string;
+  contactName: string;
+  order: string;
+  orderName: string;
+  account: string;
+  accountName: string;
   marketing: string;
   marketingName: string;
 }
