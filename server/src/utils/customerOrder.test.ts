@@ -14,7 +14,7 @@ const stored = {
   shippingAddress: { fullName: "Buyer", phone: "01700000000", zila: "Dhaka", upazila: "Dhaka", addressLine: "Test street" },
   statusHistory: [{ status: "pending", at: new Date("2026-10-01") }, { status: "paid", at: new Date("2026-10-02"), by: "staff1", byName: "Staff Name" }],
   createdAt: new Date("2026-10-01"),
-  internalNote: "customer is rude on the phone",
+  internalNoteComments: [{ text: "customer is rude on the phone", at: new Date("2026-10-01"), byName: "Staff Name" }],
   courierProvider: "pathao",
   courierConsignmentId: "DX123",
   courierTrackingStatus: "In transit",
@@ -56,6 +56,6 @@ describe("customerOrderView", () => {
   it("reads a Mongoose document through toObject", () => {
     const view = customerOrderView({ toObject: () => stored });
     expect(view._id).toBe("o1");
-    expect(view).not.toHaveProperty("internalNote");
+    expect(view).not.toHaveProperty("internalNoteComments");
   });
 });

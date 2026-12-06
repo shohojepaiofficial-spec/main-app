@@ -376,6 +376,15 @@ const HELP: Record<string, PageHelp> = {
       { term: "Before → after", meaning: "The value before and after the change." },
     ],
   },
+  "/admin/notes": {
+    title: "Notes",
+    summary: "Your own scratchpad for details you want to keep — not shown anywhere on the storefront.",
+    expect: [
+      "Add, edit and delete notes. Only a full admin can open this page.",
+      "Notes are plain text and have no connection to any order or customer.",
+    ],
+    terms: [],
+  },
 };
 
 // The help for a dashboard path, or null where there is none (checkout,

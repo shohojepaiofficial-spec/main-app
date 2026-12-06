@@ -32,6 +32,7 @@ import {
   Globe,
   HelpCircle,
   FileText,
+  StickyNote,
 } from "lucide-react";
 import { STAFF_MAILBOXES, WEBMAIL_LOGIN_URL } from "@/lib/contact";
 import { useAuthController } from "@/controllers/useAuthController";
@@ -109,6 +110,7 @@ export function DashboardSidebar() {
         hasPermission("translations:manage") && { href: "/admin/translations", label: "Translations", Icon: Languages },
         user?.role === "admin" && { href: "/admin/settings", label: "Site Settings", Icon: Globe },
         user?.role === "admin" && { href: "/admin/audit-log", label: "Change History", Icon: History },
+        user?.role === "admin" && { href: "/admin/notes", label: "Notes", Icon: StickyNote },
       ],
     },
   ]

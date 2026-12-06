@@ -26,7 +26,7 @@ const orderNumber = (id: string) => `Order #${id.slice(-6).toUpperCase()}`;
 const loaders: Partial<Record<AuditEntityType, Loader>> = {
   order: async (id) => {
     const order = await Order.findById(id)
-      .select("status totalAmount paymentMethod internalNote courierConsignmentId courierTrackingStatus courierNote courierBookedAt paymentReviewRequired paymentReviewNote")
+      .select("status totalAmount paymentMethod internalNoteComments courierConsignmentId courierTrackingStatus courierNote courierBookedAt paymentReviewRequired paymentReviewNote")
       .lean();
     return order ? { name: orderNumber(id), data: order } : null;
   },

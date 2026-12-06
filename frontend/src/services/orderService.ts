@@ -130,8 +130,8 @@ export const bulkUpdateOrderStatus = async (ids: string[], status: OrderStatus):
   return data;
 };
 
-export const updateOrderNote = async (id: string, note: string): Promise<Order> => {
-  const { data } = await api.patch<Order>(`/orders/${id}/note`, { note });
+export const addOrderNote = async (id: string, text: string): Promise<Order> => {
+  const { data } = await api.post<Order>(`/orders/${id}/notes`, { text });
   return data;
 };
 

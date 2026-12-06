@@ -110,10 +110,10 @@ export interface IOrder extends Document {
   // Set when this order was placed by fulfilling someone else's shared-cart
   // "ask someone else to pay" link, rather than from the buyer's own cart.
   sharedCartId?: Types.ObjectId;
-  // Admin-only, never shown to the customer — a free-text place to leave
-  // context for other admins/coadmins (e.g. "customer asked for evening
-  // delivery").
-  internalNote?: string;
+  // Admin-only, never shown to the customer — free-text comments other
+  // admins/coadmins leave for context (e.g. "customer asked for evening
+  // delivery"). Oldest first; the newest comment is always appended last.
+  internalNoteComments: { text: string; at: Date; by?: Types.ObjectId; byName?: string }[];
   // Courier/delivery tracking — provider-agnostic on purpose (only "pathao"
   // exists today, but nothing here assumes it's the only one ever will).
   // courierConsignmentId/courierTrackingStatus can be filled in by hand (the
@@ -229,7 +229,20 @@ const orderSchema = new Schema<IOrder>(
     },
     shippingAddress: { type: shippingDetailsSchema, required: true },
     sharedCartId: { type: Schema.Types.ObjectId, ref: "SharedCart" },
-    internalNote: { type: String, trim: true },
+    internalNoteComments: {
+      type: [
+        new Schema(
+          {
+            text: { type: String, required: true, trim: true, maxlength: 2000 },
+            at: { type: Date, required: true },
+            by: { type: Schema.Types.ObjectId, ref: "User" },
+            byName: { type: String },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
     courierProvider: { type: String, enum: ["pathao", "other"] },
     courierName: { type: String, trim: true, maxlength: 80 },
     courierConsignmentId: { type: String, trim: true },

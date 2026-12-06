@@ -941,15 +941,18 @@ async function populatedOrder(id: string) {
     .populate("user", "name email");
 }
 
-// Admin-only free-text note, never shown to the customer — see Order.ts's
-// internalNote field.
-export const updateOrderNote = async (req: AuthRequest, res: Response) => {
-  validateControllerInput("updateOrderNote", req);
-  const { note } = req.body as { note?: string };
+// Admin-only free-text comments, never shown to the customer — see
+// Order.ts's internalNoteComments field. Appends rather than replaces, so
+// earlier context from other staff is never lost.
+export const addOrderNote = async (req: AuthRequest, res: Response) => {
+  validateControllerInput("addOrderNote", req);
+  const { text } = req.body as { text?: string };
+  if (!text?.trim()) return res.status(400).json({ message: "Note can't be empty" });
   const order = await Order.findById(req.params.id);
   if (!order) return res.status(404).json({ message: "Order not found" });
 
-  order.internalNote = note?.trim() || undefined;
+  const staff = await User.findById(req.userId).select("name");
+  order.internalNoteComments.push({ text: text.trim(), at: new Date(), by: staff?._id, byName: staff?.name });
   await order.save();
   res.json(await populatedOrder(order.id));
 };

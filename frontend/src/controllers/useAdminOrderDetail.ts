@@ -59,13 +59,13 @@ export function useAdminOrderDetail(orderId: string, enabled: boolean) {
     }
   };
 
-  const saveNote = async (note: string) => {
+  const addNote = async (text: string) => {
     setIsSavingNote(true);
     try {
-      setOrder(await orderService.updateOrderNote(orderId, note));
-      toast.success("Note saved");
+      setOrder(await orderService.addOrderNote(orderId, text));
+      toast.success("Note added");
     } catch {
-      toast.error("Failed to save note");
+      toast.error("Failed to add note");
     } finally {
       setIsSavingNote(false);
     }
@@ -164,7 +164,7 @@ export function useAdminOrderDetail(orderId: string, enabled: boolean) {
     removeCourierBooking,
     order, history, isLoading, notFound,
     isUpdatingStatus, updateStatus,
-    isSavingNote, saveNote,
+    isSavingNote, addNote,
     isSavingCourier, saveCourierInfo, markBookedOnPathaoSite, verifyConsignment,
     isBooking, bookWithPathao,
     isRefreshing, refreshPathaoStatus,

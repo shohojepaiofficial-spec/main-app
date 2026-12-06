@@ -205,6 +205,16 @@ export interface StoreLocation {
 }
 
 // A single FAQ entry shown on the homepage and managed at /admin/faqs.
+// /admin/notes — the admin's own scratchpad, unrelated to orders.
+export interface AdminNote {
+  _id: string;
+  title: string;
+  content: string;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Faq {
   id: string;
   question: string;
@@ -389,7 +399,8 @@ export interface Order {
   // `byName` (staff-fetched orders only) is who made the change.
   statusHistory?: { status: OrderStatus; at: string; byName?: string }[];
   // Admin-only fields — absent from the customer's own getMyOrders response.
-  internalNote?: string;
+  // Oldest first; a new comment is always appended last.
+  internalNoteComments?: { text: string; at: string; byName?: string }[];
   // "other": another courier, typed in by hand (name in courierName).
   courierProvider?: "pathao" | "other";
   courierName?: string;

@@ -1,6 +1,6 @@
 // What a customer may see of their own order (SEC-16). An allowlist, not a
 // blocklist: a field added to Order.ts later stays staff-only until it is
-// listed here. Left out on purpose: internalNote, the courier* fields, the
+// listed here. Left out on purpose: internalNoteComments, the courier* fields, the
 // paymentReview* fields, the bKash ids, idempotencyKey/requestFingerprint,
 // source and sharedCartId.
 const CUSTOMER_ORDER_FIELDS = [

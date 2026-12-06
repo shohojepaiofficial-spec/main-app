@@ -11,7 +11,7 @@ import {
   updateOrderStatus,
   cancelMyOrder,
   getOrderStats,
-  updateOrderNote,
+  addOrderNote,
   updateCourierInfo,
   removeCourierBooking,
   markBookedOnPathaoSite,
@@ -53,7 +53,7 @@ router.get("/pathao/zones/:zoneId/areas", protect, canManageOrders, listPathaoAr
 router.get("/", protect, canManageOrders, getAllOrders);
 router.patch("/:id/status", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), updateOrderStatus);
 router.patch("/:id/cancel", protect, cancelMyOrder);
-router.patch("/:id/note", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), updateOrderNote);
+router.post("/:id/notes", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), addOrderNote);
 router.patch("/:id/courier", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), updateCourierInfo);
 router.delete("/:id/courier", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), removeCourierBooking);
 router.post("/:id/courier/booked-on-pathao", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), markBookedOnPathaoSite);

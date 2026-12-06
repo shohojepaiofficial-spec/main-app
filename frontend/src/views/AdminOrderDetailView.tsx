@@ -227,7 +227,7 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
               {order.shippingAddress.pathao ? "Picked from Pathao's list" : "Picked from our own list"}
             </p>
             {order.user && <p className="mt-2 text-xs text-muted">Account: {order.user.name} ({order.user.email})</p>}
-            <OrderNoteField order={order} isSaving={detail.isSavingNote} onSave={detail.saveNote} />
+            <OrderNoteField order={order} isSaving={detail.isSavingNote} onAdd={detail.addNote} />
           </section>
           <CustomerHistoryCard history={history} />
           <FraudCheckCard orderId={order._id} />

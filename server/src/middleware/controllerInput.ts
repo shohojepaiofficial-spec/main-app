@@ -15,7 +15,7 @@ const fields: Record<string, string> = {
   disableTwoFactor: "code", verifyTwoFactorLogin: "tempToken code",
   createSharedCart: "items shippingAddress promoCode", payForSharedCart: "", getDeliveryQuote: "items zila upazila pathao",
   uploadGalleryImages: "tags", listGalleryImages: "", updateGalleryImageTags: "tags", deleteGalleryImage: "", createGalleryShare: "imageIds allowDownload", getGalleryShare: "",
-  updateOrderStatus: "status", bulkUpdateStatus: "ids status", updateOrderNote: "note",
+  updateOrderStatus: "status", bulkUpdateStatus: "ids status",
   updateCourierInfo: "provider courierName consignmentId trackingStatus note confirmMismatch", removeCourierBooking: "", bookPathaoOrder: "cityId zoneId areaId weightKg description specialInstruction",
   createAd: "title sourceType productId promoCode caption link platforms productImage", updateAd: "title sourceType productId promoCode caption link platforms productImage", publishAd: "platforms",
   createCampaign: "title sourceType productId promoCode channels emailSubject emailBody smsMessage",
@@ -31,6 +31,8 @@ const fields: Record<string, string> = {
   createFaq: "question questionBn answer answerBn", updateFaq: "question questionBn answer answerBn isActive", moveFaq: "direction",
   updateLegalPage: "title blocks", resetLegalPage: "",
   submitContactMessage: "name email subject message", markMessageRead: "isRead",
+  createAdminNote: "title content", updateAdminNote: "title content",
+  addOrderNote: "text",
 };
 const numeric = new Set(["rating", "value", "cityId", "zoneId", "areaId", "weightKg"]);
 const booleans = new Set(["isRead", "sms", "confirmMismatch", "showOnSite", "allowDownload"]);

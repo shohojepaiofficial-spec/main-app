@@ -30,6 +30,7 @@ import productGalleryRoutes from "./routes/productGalleryRoutes";
 import storeLocationRoutes from "./routes/storeLocationRoutes";
 import faqRoutes from "./routes/faqRoutes";
 import legalPageRoutes from "./routes/legalPageRoutes";
+import adminNoteRoutes from "./routes/adminNoteRoutes";
 import { notFound, errorHandler, twoFactorUnavailableResponse } from "./middleware/errorHandler";
 import { STORE_CITY } from "./utils/store";
 import { liveOnlinePaymentMethods } from "./utils/paymentMethods";
@@ -127,6 +128,7 @@ app.use("/api", productGalleryRoutes);
 app.use("/api/store-locations", storeLocationRoutes);
 app.use("/api/faqs", faqRoutes);
 app.use("/api/legal-pages", legalPageRoutes);
+app.use("/api/admin-notes", adminNoteRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -11,7 +11,7 @@ const TRACKED_FIELDS: Record<AuditEntityType, readonly string[]> = {
   ],
   banner: ["title", "subtitle", "eyebrow", "accentColor", "primaryCta", "secondaryCta", "promoCode", "isActive", "order", "image"],
   order: [
-    "status", "totalAmount", "paymentMethod", "internalNote", "courierConsignmentId",
+    "status", "totalAmount", "paymentMethod", "internalNoteComments", "courierConsignmentId",
     "courierTrackingStatus", "courierNote", "courierBookedAt", "paymentReviewRequired", "paymentReviewNote",
   ],
   user: ["role", "permissions"],
@@ -32,6 +32,7 @@ const TRACKED_FIELDS: Record<AuditEntityType, readonly string[]> = {
   storeLocation: ["name", "address", "phone", "mapUrl", "order", "isActive", "images"],
   faq: ["question", "questionBn", "answer", "answerBn", "order", "isActive"],
   legalPage: ["title", "content"],
+  note: ["title", "content"],
 };
 
 const SENSITIVE_KEY = /password|secret|token|credential|authorization|backup.?code|private.?key/i;

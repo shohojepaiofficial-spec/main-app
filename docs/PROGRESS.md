@@ -1905,3 +1905,29 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   `PRIVACY_POLICY_CONTENT.md` / `TERMS_OF_SERVICE_CONTENT.md`.
 - Left: deploy; confirm `/admin/legal-pages` lists "About Us" alongside the
   other four and that editing/resetting it behaves the same way.
+
+## 2026-12-06: Admin notes page, and order internal notes become a comment thread
+- New full-admin-only scratchpad at `/admin/notes` (`AdminNote` model: title,
+  content, `createdByName`), unrelated to any order or customer — full CRUD
+  (`server/src/{models,controllers,routes}/adminNote*`,
+  `frontend/src/{models,services,controllers,views}/*AdminNote*`), gated by
+  `adminOnly` server-side and `useRequireAdmin` client-side, like Site
+  Settings/Change History. Logged to Change History (`entityType: "note"`).
+  Linked from the sidebar's "Site" group.
+- Manage Orders' internal note (`Order.internalNote`, a single free-text
+  field that overwrote itself) is now `Order.internalNoteComments`, an
+  append-only array of `{text, at, by, byName}` — staff can leave several
+  comments over time instead of one shared note that the next edit erases.
+  `PATCH /orders/:id/note` (replace) became `POST /orders/:id/notes`
+  (`addOrderNote`, append), each stamped with the signed-in staff member and
+  timestamp. `OrderNoteField` now renders the thread oldest-to-newest (newest
+  always last) above the add box, and the add box stacks vertically on small
+  screens (`flex-col sm:flex-row`) instead of being cramped side-by-side —
+  the reported "not suitable for small device" issue.
+- `customerOrderView`'s allowlist already excluded `internalNote` by not
+  listing it, so `internalNoteComments` stays staff-only with no changes
+  needed there; `auditTargets.ts`/`auditLog.ts`'s order field lists updated
+  to the new field name.
+- Left: deploy; as admin add/edit/delete a note at `/admin/notes`; on an
+  order's staff detail page add two comments and confirm both show, oldest
+  first, and the layout doesn't overflow on a phone-width screen.
