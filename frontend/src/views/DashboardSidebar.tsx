@@ -191,7 +191,7 @@ export function DashboardSidebar() {
     <>
       {/* Small screens: a slim top bar with a button that opens the nav as a
           drawer, instead of the nav permanently taking up page space. */}
-      <div className="flex items-center justify-between border-b border-border bg-surface p-4 md:hidden print:hidden">
+      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface p-4 md:hidden print:hidden">
         <Link href="/" className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
           <ArrowLeft size={14} /> {t("account.backToStore", "Back to store")}
         </Link>
