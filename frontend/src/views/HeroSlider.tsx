@@ -171,8 +171,8 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                     {slide.eyebrow}
                   </span>
                   <Heading
-                    className="mt-1.5 max-w-[9.5em] text-[clamp(26px,3.4vw,44px)] leading-[1.08] font-extrabold"
-                    style={{ color: CREAM }}
+                    className="mt-2 max-w-[9.5em] text-[clamp(30px,3.4vw,44px)] leading-[1.05] font-black tracking-tight sm:mt-1.5 sm:text-[clamp(26px,3.4vw,44px)] sm:font-extrabold sm:tracking-normal"
+                    style={{ color: CREAM, textShadow: "0 2px 12px rgba(0,0,0,0.35)" }}
                   >
                     {slide.title}
                   </Heading>
