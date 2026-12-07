@@ -71,11 +71,11 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                   opacity, not the reference's fixed coral. */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute z-0 aspect-square w-[55%] blur-[10px]"
+                className="pointer-events-none absolute z-0 aspect-square w-[80%] blur-[10px] sm:w-[55%]"
                 style={{
                   top: "-20%",
                   left: "-10%",
-                  background: `radial-gradient(circle, color-mix(in srgb, ${slide.accentColor}, transparent 78%), transparent 70%)`,
+                  background: `radial-gradient(circle, color-mix(in srgb, ${slide.accentColor}, transparent 60%), transparent 70%)`,
                 }}
               />
 
@@ -137,12 +137,35 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                 />
               </div>
 
+              {/* Phones: the same badge, smaller, tucked into the top-right
+                  corner of the full-bleed photo instead of mid-card (there's
+                  no split layout to anchor it to) — a bit of color/shape
+                  up top so the card isn't just photo-then-text. */}
+              <div
+                className="absolute top-4 left-4 z-30 flex aspect-square w-11 items-center justify-center rounded-full shadow-lg sm:hidden"
+                style={{ background: grad, boxShadow: `0 8px 20px color-mix(in srgb, ${slide.accentColor}, transparent 55%)` }}
+              >
+                <Image
+                  src="/logo-icon-white.png"
+                  alt=""
+                  width={424}
+                  height={291}
+                  className="h-[46%] w-auto"
+                />
+              </div>
+
               <div className="relative z-30 flex h-full w-full flex-col justify-end gap-5 px-5 pt-14 pb-5 sm:w-[56%] sm:justify-between sm:gap-0 sm:py-[5.5%] sm:pr-[6%] sm:pb-[5%] sm:pl-[7%]">
                 {/* In focus at rest; softens on hover as the photo/buttons
                     take over as the focus instead. */}
                 <div className="transition-opacity duration-300 group-hover:opacity-70">
                   <span
-                    className="block text-[clamp(14px,1.5vw,19px)] italic"
+                    className="inline-block rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide sm:hidden"
+                    style={{ fontFamily: "var(--font-fraunces)", color: CREAM, background: grad }}
+                  >
+                    {slide.eyebrow}
+                  </span>
+                  <span
+                    className="hidden text-[clamp(14px,1.5vw,19px)] italic sm:block"
                     style={{ fontFamily: "var(--font-fraunces)", color: `color-mix(in srgb, ${slide.accentColor}, white 20%)` }}
                   >
                     {slide.eyebrow}
@@ -165,7 +188,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                   {slide.promo && (
                     <div className="mb-4 flex flex-wrap items-center gap-4">
                       <span
-                        className="inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold sm:px-5 sm:py-2.5 sm:text-[clamp(11px,1.05vw,14px)] sm:shadow-[0_10px_24px_rgba(255,130,60,0.35)]"
+                        className="inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold shadow-[0_10px_20px_rgba(0,0,0,0.25)] sm:px-5 sm:py-2.5 sm:text-[clamp(11px,1.05vw,14px)] sm:shadow-[0_10px_24px_rgba(255,130,60,0.35)]"
                         style={{ background: grad, color: "#1a0f08" }}
                       >
                         {formatPromoDiscount(slide.promo)} with code {slide.promo.code}
@@ -176,7 +199,14 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                     <span className="hidden h-[30px] w-[2px] bg-white/25 sm:block" />
                     <Link
                       href={withPromoParam(slide.primaryCta.href, slide.promo?.code)}
-                      className="rounded-full bg-[#f7f3ee] px-5 py-2.5 text-sm font-semibold text-[#12141a] sm:border-[1.5px] sm:border-white/30 sm:bg-transparent sm:px-6 sm:text-[clamp(11px,1.05vw,14px)] sm:text-[#f7f3ee]"
+                      className="rounded-full px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_20px_rgba(0,0,0,0.3)] sm:hidden"
+                      style={{ background: grad }}
+                    >
+                      {slide.primaryCta.label}
+                    </Link>
+                    <Link
+                      href={withPromoParam(slide.primaryCta.href, slide.promo?.code)}
+                      className="hidden rounded-full border-[1.5px] border-white/30 px-6 text-[clamp(11px,1.05vw,14px)] font-semibold text-[#f7f3ee] sm:inline-flex sm:items-center sm:py-2.5"
                     >
                       {slide.primaryCta.label}
                     </Link>
@@ -221,7 +251,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               </button>
             </div>
 
-            <div className="absolute top-[30px] left-5 z-40 flex items-center gap-1.5 sm:top-auto sm:right-[5%] sm:bottom-[5%] sm:left-auto">
+            <div className="absolute top-16 right-4 z-40 flex items-center gap-1.5 sm:top-auto sm:right-[5%] sm:bottom-[5%] sm:left-auto">
               {slides.map((s, dotIndex) => (
                 <button
                   key={s.id}
