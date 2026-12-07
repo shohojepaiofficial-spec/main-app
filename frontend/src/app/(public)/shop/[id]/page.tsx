@@ -5,6 +5,7 @@ import { cache } from "react";
 import { getProductById, getProducts } from "@/services/productService";
 import { getProductReviews } from "@/services/reviewService";
 import { getActivePromoCodes } from "@/services/promoService";
+import { pickProductPromo } from "@/lib/promo";
 import { toUploadUrl } from "@/lib/api";
 import { hasVariants, variantLabel } from "@/lib/variants";
 import { isOnPreorder, preorderSpotsLeft } from "@/lib/preorder";
@@ -33,12 +34,6 @@ export async function generateMetadata({
   if (!product) return { title: "Product not found" };
 
   const description = product.description.slice(0, 155);
-  // Falls back to the site's default OG image (not `undefined`) so a
-  // product with no photos yet still gets a real preview image instead of
-  // silently losing the one the root layout would otherwise provide — see
-  // layout.tsx's own openGraph.images for why that fallback can't just be
-  // inherited automatically.
-  const image = product.images[0] ? toUploadUrl(product.images[0]) : `${SITE_URL}/og-image.png`;
 
   // "Pre-order" in the title is what a shopper searching for one types.
   const title = isOnPreorder(product) ? `${product.name} (Pre-order)` : product.name;
@@ -50,16 +45,17 @@ export async function generateMetadata({
     // page as far as search engines are concerned — one indexed URL.
     alternates: { canonical: `/shop/${product._id}` },
     // Spelled out in full: a page-level openGraph/twitter object replaces the
-    // layout's instead of merging, so these would otherwise be lost.
+    // layout's instead of merging, so these would otherwise be lost. No
+    // `images` here — opengraph-image.tsx (the file-convention route) supplies
+    // a generated, product-specific image for this route automatically.
     openGraph: {
       type: "website",
       siteName: SITE_NAME,
       url: `/shop/${product._id}`,
       title,
       description,
-      images: [image],
     },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -83,11 +79,7 @@ export default async function ProductDetailPage({
     getActivePromoCodes(),
   ]);
 
-  // A code scoped to this exact product wins; otherwise fall back to a
-  // sitewide code, since either would give this product a discount.
-  const productPromo =
-    activePromos.find((p) => p.scope === "product" && p.productId === product._id) ??
-    activePromos.find((p) => p.scope === "all");
+  const productPromo = pickProductPromo(activePromos, product._id);
 
   // Backfill with other products when the category alone doesn't have enough
   // (e.g. a category with only this one product) — the suggestions section
