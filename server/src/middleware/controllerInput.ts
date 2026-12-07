@@ -33,9 +33,10 @@ const fields: Record<string, string> = {
   submitContactMessage: "name email subject message", markMessageRead: "isRead", replyToMessage: "text",
   createAdminNote: "title content", updateAdminNote: "title content",
   addOrderNote: "text",
+  updateOrderDiscount: "amount waiveDelivery reason",
 };
-const numeric = new Set(["rating", "value", "cityId", "zoneId", "areaId", "weightKg"]);
-const booleans = new Set(["isRead", "sms", "confirmMismatch", "showOnSite", "allowDownload"]);
+const numeric = new Set(["rating", "value", "cityId", "zoneId", "areaId", "weightKg", "amount"]);
+const booleans = new Set(["isRead", "sms", "confirmMismatch", "showOnSite", "allowDownload", "waiveDelivery"]);
 const strings = z.string().max(32_768);
 
 // Shape only — legalPageController#normalizeBlocks still enforces which
@@ -71,6 +72,10 @@ const siteSettingsInput = z.object({
     phone: z.string().max(20).optional(),
     email: z.string().max(200).optional(),
     address: z.string().max(300).optional(),
+  }).strict().optional(),
+  firstOrderDiscount: z.object({
+    enabled: z.boolean().optional(),
+    amount: z.number().finite().min(0).max(1_000_000).optional(),
   }).strict().optional(),
 }).strict();
 
@@ -109,6 +114,7 @@ export function validateControllerInput(name: string, req: Request) {
     if (field === "ids" || field === "imageIds") schema = z.array(objectId).min(1).max(100);
     if (field === "removeImages") schema = z.union([z.string().max(500), z.array(z.string().max(500)).max(30)]);
     if (field === "mapUrl" || field === "phone") schema = z.string().max(500);
+    if (field === "reason" && name === "updateOrderDiscount") schema = z.string().max(300);
     if (field === "blocks") schema = z.array(legalBlockInput).min(1).max(50);
     // Comma-separated on the multipart upload (uploadGalleryImages), an
     // array on the JSON tag-edit endpoint (updateGalleryImageTags) — same

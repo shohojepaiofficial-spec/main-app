@@ -48,6 +48,7 @@ describe("admin settings", () => {
       emailRouting: {
         contact: "", contactName: "", order: "", orderName: "", account: "", accountName: "", marketing: "", marketingName: "",
       },
+      firstOrderDiscount: { enabled: false, amount: 0 },
     });
   });
 });

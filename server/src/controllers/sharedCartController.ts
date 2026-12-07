@@ -193,7 +193,7 @@ export const payForSharedCart = async (req: Request, res: Response) => {
   let order: InstanceType<typeof Order> | undefined;
   try {
     await session.withTransaction(async () => {
-      const totals = await computeOrderTotals(sharedCartLines(cart), address.zila, address.upazila, cart.promoCode, session, "bkash", pathaoIds(address));
+      const totals = await computeOrderTotals(sharedCartLines(cart), address.zila, address.upazila, cart.promoCode, session, "bkash", pathaoIds(address), { user: cart.createdBy, phone: address.phone });
       await claimPromoUse(totals.appliedCode, { user: cart.createdBy, phone: address.phone }, session);
       await decrementStockAtomically(totals.orderItems, session);
       const [created] = await Order.create(

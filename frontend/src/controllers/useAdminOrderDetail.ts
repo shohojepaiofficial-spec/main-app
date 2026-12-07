@@ -18,6 +18,7 @@ export function useAdminOrderDetail(orderId: string, enabled: boolean) {
   const [notFound, setNotFound] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isSavingNote, setIsSavingNote] = useState(false);
+  const [isApplyingDiscount, setIsApplyingDiscount] = useState(false);
   const [isSavingCourier, setIsSavingCourier] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -68,6 +69,20 @@ export function useAdminOrderDetail(orderId: string, enabled: boolean) {
       toast.error("Failed to add note");
     } finally {
       setIsSavingNote(false);
+    }
+  };
+
+  const applyDiscount = async (input: orderService.OrderDiscountInput) => {
+    setIsApplyingDiscount(true);
+    try {
+      setOrder(await orderService.applyOrderDiscount(orderId, input));
+      toast.success("Discount applied");
+      return true;
+    } catch (err) {
+      toast.error(errorMessage(err, "Failed to apply discount"));
+      return false;
+    } finally {
+      setIsApplyingDiscount(false);
     }
   };
 
@@ -165,6 +180,7 @@ export function useAdminOrderDetail(orderId: string, enabled: boolean) {
     order, history, isLoading, notFound,
     isUpdatingStatus, updateStatus,
     isSavingNote, addNote,
+    isApplyingDiscount, applyDiscount,
     isSavingCourier, saveCourierInfo, markBookedOnPathaoSite, verifyConsignment,
     isBooking, bookWithPathao,
     isRefreshing, refreshPathaoStatus,

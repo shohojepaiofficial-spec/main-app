@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { SiteContactInfo, SiteEmailRouting, SiteSettings, SiteSocialLinks } from "@/models";
+import { SiteContactInfo, SiteEmailRouting, SiteFirstOrderDiscount, SiteSettings, SiteSocialLinks } from "@/models";
 
 // Used by the public layout/pages and the WhatsApp chat button. Nothing is
 // shown unless an admin actually set it in Site Settings — no hardcoded
@@ -42,6 +42,7 @@ export interface SiteSettingsInput {
   social: SiteSocialLinks;
   emailRouting: SiteEmailRouting;
   contact: SiteContactInfo;
+  firstOrderDiscount: SiteFirstOrderDiscount;
 }
 
 export const updateSiteSettings = async (input: SiteSettingsInput): Promise<SiteSettings> => {

@@ -41,6 +41,10 @@ const shapeFull = (settings: ISiteSettings | null) => ({
     marketing: settings?.emailRouting?.marketing ?? "",
     marketingName: settings?.emailRouting?.marketingName ?? "",
   },
+  firstOrderDiscount: {
+    enabled: settings?.firstOrderDiscount?.enabled ?? false,
+    amount: settings?.firstOrderDiscount?.amount ?? 0,
+  },
 });
 
 // Public — only what the storefront needs (Footer/Navbar icons, the
@@ -64,6 +68,14 @@ export const updateSiteSettings = async (req: AuthRequest, res: Response) => {
   const socialIn = (body.social ?? {}) as Record<string, unknown>;
   const emailIn = (body.emailRouting ?? {}) as Record<string, unknown>;
   const contactIn = (body.contact ?? {}) as Record<string, unknown>;
+  const firstOrderIn = (body.firstOrderDiscount ?? {}) as Record<string, unknown>;
+
+  const firstOrderDiscountEnabled = firstOrderIn.enabled === true;
+  const firstOrderDiscountAmountRaw = firstOrderIn.amount;
+  const firstOrderDiscountAmount =
+    typeof firstOrderDiscountAmountRaw === "number" && Number.isFinite(firstOrderDiscountAmountRaw)
+      ? Math.max(0, firstOrderDiscountAmountRaw)
+      : 0;
 
   const facebookUrl = text(socialIn.facebookUrl);
   const instagramUrl = text(socialIn.instagramUrl);
@@ -139,6 +151,8 @@ export const updateSiteSettings = async (req: AuthRequest, res: Response) => {
         ...(contactPhone ? { "contact.phone": contactPhone } : {}),
         ...(contactEmail ? { "contact.email": contactEmail } : {}),
         ...(contactAddress ? { "contact.address": contactAddress } : {}),
+        "firstOrderDiscount.enabled": firstOrderDiscountEnabled,
+        "firstOrderDiscount.amount": firstOrderDiscountAmount,
       },
       ...(Object.keys(unset).length ? { $unset: unset } : {}),
     },

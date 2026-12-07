@@ -3,6 +3,7 @@
 export const ALL_PERMISSIONS = [
   "products:manage",
   "orders:manage",
+  "orders:discount",
   "banners:manage",
   "promotions:manage",
   "analytics:manage",
@@ -21,6 +22,7 @@ export type Permission = (typeof ALL_PERMISSIONS)[number];
 export const PERMISSION_LABELS: Record<Permission, string> = {
   "products:manage": "Manage products",
   "orders:manage": "Manage orders",
+  "orders:discount": "Apply order discounts",
   "banners:manage": "Manage banners",
   "promotions:manage": "Manage promo codes",
   "analytics:manage": "View analytics",
@@ -377,6 +379,14 @@ export interface Order {
   discount: number;
   // Absent on orders placed before pre-orders existed.
   preorderDiscount?: number;
+  // Flat amount off a customer's first order, applied automatically — see
+  // SiteSettings.firstOrderDiscount. Absent on orders placed before it existed.
+  firstOrderDiscount?: number;
+  // An ad-hoc discount/waiver a permitted staff member applied to this one
+  // order (orders:discount) — see OrderDiscountField.
+  adminDiscount?: number;
+  adminDiscountReason?: string;
+  deliveryFeeWaived?: boolean;
   isPreorder?: boolean;
   expectedShipDate?: string;
   totalAmount: number;
@@ -882,10 +892,19 @@ export interface SiteContactInfo {
   address: string;
 }
 
+// A flat amount off a customer's very first order (by account or shipping
+// phone), applied automatically at checkout when enabled — stacks on top of
+// any promo code or pre-order discount. See server's computeOrderTotals.
+export interface SiteFirstOrderDiscount {
+  enabled: boolean;
+  amount: number;
+}
+
 export interface SiteSettings {
   social: SiteSocialLinks;
   emailRouting: SiteEmailRouting;
   contact: SiteContactInfo;
+  firstOrderDiscount: SiteFirstOrderDiscount;
 }
 
 export interface AuditActor {

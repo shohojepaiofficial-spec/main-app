@@ -5,6 +5,7 @@
 export const PERMISSIONS = [
   "products:manage",
   "orders:manage",
+  "orders:discount",
   "banners:manage",
   "promotions:manage",
   "analytics:manage",

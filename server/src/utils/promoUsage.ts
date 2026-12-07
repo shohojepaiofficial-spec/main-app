@@ -53,3 +53,16 @@ export async function releasePromoUse(code: string | undefined, session: ClientS
   if (!code) return;
   await PromoCode.updateOne({ code, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } }, { session });
 }
+
+// Same "account or shipping phone" identity as claimPromoUse's per-customer
+// cap, reused to decide eligibility for the automatic first-order discount
+// (see orderController.ts#computeOrderTotals and SiteSettings.firstOrderDiscount).
+export async function hasPriorOrders(customer: PromoCustomer, session?: ClientSession) {
+  const sameCustomer = [
+    ...(customer.user ? [{ user: customer.user }] : []),
+    ...(customer.phone ? [{ "shippingAddress.phone": customer.phone }] : []),
+  ];
+  if (sameCustomer.length === 0) return false;
+  const count = await Order.countDocuments({ status: { $ne: "cancelled" }, $or: sameCustomer }).session(session ?? null);
+  return count > 0;
+}

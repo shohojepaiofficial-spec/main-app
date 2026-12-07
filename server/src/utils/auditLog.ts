@@ -13,6 +13,7 @@ const TRACKED_FIELDS: Record<AuditEntityType, readonly string[]> = {
   order: [
     "status", "totalAmount", "paymentMethod", "internalNoteComments", "courierConsignmentId",
     "courierTrackingStatus", "courierNote", "courierBookedAt", "paymentReviewRequired", "paymentReviewNote",
+    "adminDiscount", "adminDiscountReason", "deliveryFeeWaived",
   ],
   user: ["role", "permissions"],
   promo: ["code", "discountType", "value", "scope", "product", "isActive", "expiresAt"],

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { format } from "date-fns";
 import { ArrowLeft, MessageCircle, Phone, Printer, RefreshCw, Truck, PackageCheck, CheckCircle2, XCircle, RotateCcw } from "lucide-react";
 import { useRequirePermission } from "@/controllers/useRequirePermission";
+import { useAuthController } from "@/controllers/useAuthController";
 import { useAdminOrderDetail } from "@/controllers/useAdminOrderDetail";
 import { openWhatsAppDirect } from "@/lib/whatsapp";
 import { buildStaffOrderTimeline, StaffTimelineStep } from "@/lib/staffOrderTimeline";
@@ -23,6 +24,7 @@ import { CustomerHistoryCard } from "@/views/CustomerHistoryCard";
 import { FraudCheckCard } from "@/views/FraudCheckCard";
 import { OrderCourierPanel } from "@/views/OrderCourierPanel";
 import { OrderNoteField } from "@/views/OrderNoteField";
+import { OrderDiscountField } from "@/views/OrderDiscountField";
 import { ReturnRequestModal } from "@/views/ReturnRequestModal";
 import { CourierTrackingCard } from "@/views/CourierTrackingCard";
 
@@ -41,6 +43,8 @@ const buttonClass = "inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-
 // with us), and a timeline from placed to delivered with the next action on it.
 export function AdminOrderDetailView({ orderId }: { orderId: string }) {
   const { isChecking, isAllowed } = useRequirePermission("orders:manage");
+  const { hasPermission } = useAuthController();
+  const canDiscount = hasPermission("orders:discount");
   const detail = useAdminOrderDetail(orderId, isAllowed);
   const { order, history } = detail;
   const [isReturnOpen, setIsReturnOpen] = useState(false);
@@ -209,6 +213,18 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
               {(order.preorderDiscount ?? 0) > 0 && (
                 <div className="flex justify-between text-green-700"><dt>Pre-order discount</dt><dd>-{formatCurrency(order.preorderDiscount!)}</dd></div>
               )}
+              {(order.firstOrderDiscount ?? 0) > 0 && (
+                <div className="flex justify-between text-green-700"><dt>First-order discount</dt><dd>-{formatCurrency(order.firstOrderDiscount!)}</dd></div>
+              )}
+              {(order.adminDiscount ?? 0) > 0 && (
+                <div className="flex justify-between text-green-700">
+                  <dt>Staff discount{order.adminDiscountReason ? ` (${order.adminDiscountReason})` : ""}</dt>
+                  <dd>-{formatCurrency(order.adminDiscount!)}</dd>
+                </div>
+              )}
+              {order.deliveryFeeWaived && (
+                <div className="flex justify-between text-green-700"><dt>Delivery fee</dt><dd>Waived</dd></div>
+              )}
               <div className="flex justify-between font-semibold"><dt>{order.paymentMethod === "cod" ? "To collect" : "Total"}</dt><dd>{formatCurrency(order.totalAmount)}</dd></div>
             </dl>
           </section>
@@ -235,6 +251,9 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
                 Account: {order.user.name} ({order.user.email})
                 <CopyButton value={order.user.email} label="email" />
               </p>
+            )}
+            {canDiscount && (
+              <OrderDiscountField order={order} isSaving={detail.isApplyingDiscount} onApply={detail.applyDiscount} />
             )}
             <OrderNoteField order={order} isSaving={detail.isSavingNote} onAdd={detail.addNote} />
           </section>

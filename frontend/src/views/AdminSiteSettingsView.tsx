@@ -187,6 +187,33 @@ function SettingsForm({ settings, onSave }: { settings: SiteSettings; onSave: (i
         </div>
       </fieldset>
 
+      <fieldset className="rounded-md border border-border bg-surface p-4">
+        <legend className="px-1 text-sm font-semibold">First-order discount</legend>
+        <p className="mb-3 text-xs text-muted">
+          A flat amount off any customer&apos;s very first order (matched by account or delivery phone), applied
+          automatically — the customer doesn&apos;t need a promo code. Stacks on top of a promo code or pre-order
+          discount, since it&apos;s a separate incentive.
+        </p>
+        <div className="flex flex-col gap-3">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" {...register("firstOrderDiscount.enabled")} />
+            Enable first-order discount
+          </label>
+          <div>
+            <label className="text-sm font-medium" htmlFor="firstOrderDiscountAmount">Amount (৳)</label>
+            <input
+              id="firstOrderDiscountAmount"
+              type="number"
+              min={0}
+              step="1"
+              {...register("firstOrderDiscount.amount", { valueAsNumber: true })}
+              placeholder="100"
+              className="mt-1 w-full max-w-[160px] rounded border border-border bg-background px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+      </fieldset>
+
       <button
         type="submit"
         disabled={isSubmitting}

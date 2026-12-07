@@ -12,6 +12,7 @@ import {
   cancelMyOrder,
   getOrderStats,
   addOrderNote,
+  updateOrderDiscount,
   updateCourierInfo,
   removeCourierBooking,
   markBookedOnPathaoSite,
@@ -33,6 +34,7 @@ import { checkoutIpLimiter, checkoutAccountLimiter, checkoutDailyLimiter, quoteL
 
 const router = Router();
 const canManageOrders = authorize("orders:manage");
+const canDiscountOrders = authorize("orders:discount");
 
 router.post("/", checkoutIpLimiter, protect, checkoutAccountLimiter, checkoutDailyLimiter, createOrder);
 router.post("/delivery-quote", checkoutIpLimiter, protect, quoteLimiter, getDeliveryQuote);
@@ -54,6 +56,7 @@ router.get("/", protect, canManageOrders, getAllOrders);
 router.patch("/:id/status", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), updateOrderStatus);
 router.patch("/:id/cancel", protect, cancelMyOrder);
 router.post("/:id/notes", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), addOrderNote);
+router.patch("/:id/discount", protect, canDiscountOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), updateOrderDiscount);
 router.patch("/:id/courier", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), updateCourierInfo);
 router.delete("/:id/courier", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), removeCourierBooking);
 router.post("/:id/courier/booked-on-pathao", protect, canManageOrders, auditTrail({ entityType: "order", action: "updated", target: { from: "param" } }), markBookedOnPathaoSite);

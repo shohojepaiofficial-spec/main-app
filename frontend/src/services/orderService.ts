@@ -135,6 +135,18 @@ export const addOrderNote = async (id: string, text: string): Promise<Order> => 
   return data;
 };
 
+// Requires orders:discount — a separate, opt-in grant from orders:manage.
+export interface OrderDiscountInput {
+  amount: number;
+  waiveDelivery: boolean;
+  reason: string;
+}
+
+export const applyOrderDiscount = async (id: string, input: OrderDiscountInput): Promise<Order> => {
+  const { data } = await api.patch<Order>(`/orders/${id}/discount`, input);
+  return data;
+};
+
 export interface CourierInfoInput {
   provider?: "pathao" | "other";
   courierName?: string;

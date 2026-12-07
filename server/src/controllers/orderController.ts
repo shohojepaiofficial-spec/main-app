@@ -7,7 +7,8 @@ import { Order, OrderSource, PaymentMethod } from "../models/Order";
 import { Review } from "../models/Review";
 import { Product } from "../models/Product";
 import { PromoCode } from "../models/PromoCode";
-import { claimPromoUse } from "../utils/promoUsage";
+import { SiteSettings } from "../models/SiteSettings";
+import { claimPromoUse, hasPriorOrders, PromoCustomer } from "../utils/promoUsage";
 import { paymentLink } from "../utils/paymentLinks";
 import { User } from "../models/User";
 import { STORE_CITY } from "../utils/store";
@@ -153,7 +154,11 @@ export async function computeOrderTotals(
   promoCode?: string,
   session?: ClientSession,
   paymentMethod: PaymentMethod = "cod",
-  pathao?: { cityId: number; zoneId: number }
+  pathao?: { cityId: number; zoneId: number },
+  // Who the order is for, so an enabled first-order discount can check
+  // eligibility — omitted entirely skips that check (e.g. a checkout-preview
+  // caller that isn't actually placing the order).
+  customer?: PromoCustomer
 ) {
   const isInsideCity = zila.trim() === STORE_CITY;
 
@@ -277,9 +282,27 @@ export async function computeOrderTotals(
       appliedCode = undefined;
     }
   }
+  // A flat amount off a customer's very first (non-cancelled) order, when
+  // enabled — stacks on top of whichever of discount/preorderDiscount above
+  // applies, since it's a separate store-wide incentive rather than a
+  // competing code (confirmed decision, see docs/PROGRESS.md).
+  let firstOrderDiscount = 0;
+  if (customer && (customer.user || customer.phone)) {
+    const settings = await SiteSettings.findOne({ key: "site" }).session(session ?? null);
+    if (settings?.firstOrderDiscount?.enabled && settings.firstOrderDiscount.amount > 0) {
+      const eligible = !(await hasPriorOrders(customer, session));
+      if (eligible) {
+        firstOrderDiscount = Math.round(Math.min(settings.firstOrderDiscount.amount, itemsTotal));
+      }
+    }
+  }
+
   const isPreorder = orderItems.some((i) => i.isPreorder);
   // To the paisa, so float noise from prices like 99.99 never reaches the charge.
-  const totalAmount = Math.max(0, Math.round((itemsTotal + deliveryFee - discount - preorderDiscount) * 100) / 100);
+  const totalAmount = Math.max(
+    0,
+    Math.round((itemsTotal + deliveryFee - discount - preorderDiscount - firstOrderDiscount) * 100) / 100
+  );
 
   return {
     orderItems,
@@ -289,6 +312,7 @@ export async function computeOrderTotals(
     discount,
     appliedCode,
     preorderDiscount,
+    firstOrderDiscount,
     isPreorder,
     expectedShipDate,
     totalAmount,
@@ -432,6 +456,7 @@ export function orderFieldsFromTotals(totals: Awaited<ReturnType<typeof computeO
     promoCode: totals.appliedCode,
     discount: totals.discount,
     preorderDiscount: totals.preorderDiscount,
+    firstOrderDiscount: totals.firstOrderDiscount,
     isPreorder: totals.isPreorder,
     expectedShipDate: totals.expectedShipDate,
     totalAmount: totals.totalAmount,
@@ -526,7 +551,7 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
   let order: InstanceType<typeof Order> | undefined;
   try {
     await session.withTransaction(async () => {
-      const totals = await computeOrderTotals(items, address.zila, address.upazila, promoCode, session, method, pathaoIds(address));
+      const totals = await computeOrderTotals(items, address.zila, address.upazila, promoCode, session, method, pathaoIds(address), { user: req.userId, phone: address.phone });
       await claimPromoUse(totals.appliedCode, { user: req.userId, phone: address.phone }, session);
 
       await decrementStockAtomically(totals.orderItems, session);
@@ -635,7 +660,7 @@ export const adminCreateOrder = async (req: AuthRequest, res: Response) => {
   try {
     await session.withTransaction(async () => {
       const address = readShippingAddress(shippingAddress);
-      const totals = await computeOrderTotals(items, address.zila, address.upazila, promoCode, session, method);
+      const totals = await computeOrderTotals(items, address.zila, address.upazila, promoCode, session, method, undefined, { phone: address.phone });
       // A phone/walk-in order has no customer account; the customer's phone
       // still counts toward the per-customer limit.
       await claimPromoUse(totals.appliedCode, { phone: address.phone }, session);
@@ -953,6 +978,50 @@ export const addOrderNote = async (req: AuthRequest, res: Response) => {
 
   const staff = await User.findById(req.userId).select("name");
   order.internalNoteComments.push({ text: text.trim(), at: new Date(), by: staff?._id, byName: staff?.name });
+  await order.save();
+  res.json(await populatedOrder(order.id));
+};
+
+// An ad-hoc discount (and/or delivery-fee waiver) a permitted co-admin/admin
+// types in for this one order — e.g. a goodwill gesture or a negotiated
+// price, never a promo code. Gated by orders:discount (see orderRoutes.ts),
+// a separate, opt-in grant from orders:manage, so only specifically
+// authorized staff can apply one. A reason is required whenever the
+// discount is actually changing anything, for the audit trail.
+export const updateOrderDiscount = async (req: AuthRequest, res: Response) => {
+  validateControllerInput("updateOrderDiscount", req);
+  const { amount, waiveDelivery, reason } = req.body as { amount?: number; waiveDelivery?: boolean; reason?: string };
+  const discountAmount = typeof amount === "number" && Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  const waive = waiveDelivery === true;
+
+  const order = await Order.findById(req.params.id);
+  if (!order) return res.status(404).json({ message: "Order not found" });
+
+  if ((discountAmount > 0 || waive) && !reason?.trim()) {
+    return res.status(400).json({ message: "A reason is required when applying a discount or waiving delivery" });
+  }
+
+  // Can't discount away more than the order is actually worth.
+  const maxDiscount = order.itemsTotal + (waive ? order.deliveryFee : 0) - order.discount - order.preorderDiscount - order.firstOrderDiscount;
+  if (discountAmount > Math.max(0, maxDiscount)) {
+    return res.status(400).json({ message: "That discount is larger than the order total" });
+  }
+
+  order.adminDiscount = discountAmount;
+  order.adminDiscountReason = discountAmount > 0 || waive ? reason?.trim() : undefined;
+  order.deliveryFeeWaived = waive;
+  order.totalAmount = Math.max(
+    0,
+    Math.round(
+      (order.itemsTotal +
+        (order.deliveryFeeWaived ? 0 : order.deliveryFee) -
+        order.discount -
+        order.preorderDiscount -
+        order.firstOrderDiscount -
+        order.adminDiscount) *
+        100
+    ) / 100
+  );
   await order.save();
   res.json(await populatedOrder(order.id));
 };

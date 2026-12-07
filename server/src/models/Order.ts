@@ -69,6 +69,19 @@ export interface IOrder extends Document {
   // Product.preorder) — separate from the promo-code `discount` so the
   // receipt can show both.
   preorderDiscount: number;
+  // Flat amount off for a customer's first order (no prior non-cancelled
+  // order on this account or shipping phone), applied automatically at
+  // creation when enabled in SiteSettings. Stacks on top of discount/
+  // preorderDiscount — see orderController.ts's computeOrderTotals.
+  firstOrderDiscount: number;
+  // Ad-hoc discount a permitted co-admin/admin typed in while handling this
+  // specific order (SEC/WORK: orders:discount permission, separate from
+  // orders:manage) — e.g. a goodwill gesture or a negotiated price, not a
+  // promo code. adminDiscountReason is required whenever this is nonzero or
+  // deliveryFeeWaived is true, for the audit trail.
+  adminDiscount: number;
+  adminDiscountReason?: string;
+  deliveryFeeWaived: boolean;
   // At least one line is a pre-order, so the whole parcel waits for it.
   isPreorder: boolean;
   // Latest ship date among the pre-order lines, when the admin set one.
@@ -185,6 +198,10 @@ const orderSchema = new Schema<IOrder>(
     promoCode: { type: String },
     discount: { type: Number, required: true, default: 0 },
     preorderDiscount: { type: Number, default: 0 },
+    firstOrderDiscount: { type: Number, default: 0, min: 0 },
+    adminDiscount: { type: Number, default: 0, min: 0 },
+    adminDiscountReason: { type: String, trim: true, maxlength: 300 },
+    deliveryFeeWaived: { type: Boolean, default: false },
     isPreorder: { type: Boolean, default: false },
     expectedShipDate: { type: Date },
     totalAmount: { type: Number, required: true },

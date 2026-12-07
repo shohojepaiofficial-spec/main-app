@@ -27,6 +27,7 @@ vi.mock("../models/Order", () => ({ Order: {
   },
 } }));
 vi.mock("../models/StockMovement", () => ({ StockMovement: { insertMany: vi.fn() } }));
+vi.mock("../models/SiteSettings", () => ({ SiteSettings: { findOne: () => ({ session: async () => null }) } }));
 vi.mock("../models/SharedCart", () => ({ SharedCart: {
   findOne: () => ({ session: async () => state.cart && !state.cart.claimedOrder && !state.cart.fulfilledOrder && state.cart.expiresAt > new Date() ? state.cart : null }),
   findOneAndUpdate: async (_filter: unknown, update: { $set: Record<string, unknown> }) => {

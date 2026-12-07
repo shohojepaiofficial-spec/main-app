@@ -46,6 +46,15 @@ export interface ISiteSettings extends Document {
     email?: string;
     address?: string;
   };
+  // A flat amount off a customer's very first order (by account or shipping
+  // phone — see orderController.ts#computeOrderTotals), applied
+  // automatically at order creation when enabled. Stacks on top of any
+  // promo code or pre-order discount — it's a separate store-wide
+  // incentive, not a competing code.
+  firstOrderDiscount: {
+    enabled: boolean;
+    amount: number;
+  };
 }
 
 const socialSchema = new Schema(
@@ -80,12 +89,21 @@ const contactSchema = new Schema(
   { _id: false }
 );
 
+const firstOrderDiscountSchema = new Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    amount: { type: Number, default: 0, min: 0 },
+  },
+  { _id: false }
+);
+
 const siteSettingsSchema = new Schema<ISiteSettings>(
   {
     key: { type: String, enum: ["site"], default: "site", unique: true },
     social: { type: socialSchema, default: () => ({}) },
     emailRouting: { type: emailRoutingSchema, default: () => ({}) },
     contact: { type: contactSchema, default: () => ({}) },
+    firstOrderDiscount: { type: firstOrderDiscountSchema, default: () => ({}) },
   },
   { timestamps: true }
 );
