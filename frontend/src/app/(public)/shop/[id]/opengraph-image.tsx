@@ -3,17 +3,11 @@ import { getProductById } from "@/services/productService";
 import { getActivePromoCodes } from "@/services/promoService";
 import { pickProductPromo } from "@/lib/promo";
 import { toUploadUrl } from "@/lib/api";
-import { SITE_NAME, SITE_URL } from "@/lib/seo";
+import { SITE_NAME } from "@/lib/seo";
+import { OG_SIZE, OG_CONTENT_TYPE, OG_INK, OG_CREAM, OG_MUTED, OG_PRIMARY, OG_LOGO_URL } from "@/lib/ogImage";
 
-const LOGO_URL = `${SITE_URL}/logo-icon-white.png`;
-
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
-
-const INK = "#12141a";
-const CREAM = "#f7f3ee";
-const MUTED = "#9aa0ac";
-const PRIMARY = "#15914f";
+export const size = OG_SIZE;
+export const contentType = OG_CONTENT_TYPE;
 
 // Deliberately not @/lib/currency's formatCurrency: next/og's renderer
 // (Satori) only draws glyphs from fonts explicitly handed to it, and no font
@@ -36,7 +30,7 @@ function fallbackImage(alt: string) {
           alignItems: "center",
           justifyContent: "center",
           gap: 24,
-          background: INK,
+          background: OG_INK,
         }}
       >
         <div
@@ -47,12 +41,12 @@ function fallbackImage(alt: string) {
             borderRadius: "50%",
             alignItems: "center",
             justifyContent: "center",
-            background: PRIMARY,
+            background: OG_PRIMARY,
           }}
         >
-          <img src={LOGO_URL} alt="" width={48} height={33} />
+          <img src={OG_LOGO_URL} alt="" width={48} height={33} />
         </div>
-        <div style={{ fontSize: 48, fontWeight: 800, color: CREAM }}>{alt}</div>
+        <div style={{ fontSize: 48, fontWeight: 800, color: OG_CREAM }}>{alt}</div>
       </div>
     ),
     size
@@ -84,7 +78,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: INK }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: OG_INK }}>
         <div
           style={{
             display: "flex",
@@ -104,12 +98,12 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                 borderRadius: "50%",
                 alignItems: "center",
                 justifyContent: "center",
-                background: PRIMARY,
+                background: OG_PRIMARY,
               }}
             >
-              <img src={LOGO_URL} alt="" width={22} height={15} />
+              <img src={OG_LOGO_URL} alt="" width={22} height={15} />
             </div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: CREAM }}>{SITE_NAME}</div>
+            <div style={{ fontSize: 24, fontWeight: 700, color: OG_CREAM }}>{SITE_NAME}</div>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -118,7 +112,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                 fontSize: 52,
                 fontWeight: 800,
                 lineHeight: 1.1,
-                color: CREAM,
+                color: OG_CREAM,
                 display: "flex",
               }}
             >
@@ -128,13 +122,13 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               {discountedPrice !== undefined ? (
                 <>
-                  <div style={{ fontSize: 44, fontWeight: 800, color: PRIMARY, display: "flex" }}>
+                  <div style={{ fontSize: 44, fontWeight: 800, color: OG_PRIMARY, display: "flex" }}>
                     {ogPrice(discountedPrice)}
                   </div>
                   <div
                     style={{
                       fontSize: 26,
-                      color: MUTED,
+                      color: OG_MUTED,
                       textDecoration: "line-through",
                       display: "flex",
                     }}
@@ -143,7 +137,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                   </div>
                 </>
               ) : (
-                <div style={{ fontSize: 44, fontWeight: 800, color: PRIMARY, display: "flex" }}>
+                <div style={{ fontSize: 44, fontWeight: 800, color: OG_PRIMARY, display: "flex" }}>
                   {ogPrice(product.price)}
                 </div>
               )}
@@ -159,7 +153,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                   fontSize: 22,
                   fontWeight: 700,
                   color: "#1a0f08",
-                  background: `linear-gradient(120deg, ${PRIMARY}, #7be3a8)`,
+                  background: `linear-gradient(120deg, ${OG_PRIMARY}, #7be3a8)`,
                 }}
               >
                 {badge}
@@ -167,7 +161,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             )}
           </div>
 
-          <div style={{ fontSize: 20, color: MUTED, display: "flex" }}>Shop now at {SITE_NAME}</div>
+          <div style={{ fontSize: 20, color: OG_MUTED, display: "flex" }}>Shop now at {SITE_NAME}</div>
         </div>
 
         {photo && (

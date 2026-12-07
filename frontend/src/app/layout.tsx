@@ -43,16 +43,14 @@ export const metadata: Metadata = {
     title: `${SITE_NAME} — Shop Quality Products Online`,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
-    // Resolved against `metadataBase` above. Falls back to this on any page
-    // that doesn't set its own (e.g. via generateMetadata) — see the shop
-    // product page for the one page that overrides it with a real photo.
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: SITE_NAME }],
+    // No `images` here — app/opengraph-image.tsx (the file-convention route)
+    // generates the default branded image for any page that doesn't set its
+    // own; the shop product page generates its own photo-driven one instead.
   },
   twitter: {
     card: "summary_large_image",
     title: `${SITE_NAME} — Shop Quality Products Online`,
     description: SITE_DESCRIPTION,
-    images: ["/og-image.png"],
   },
   robots: {
     index: true,

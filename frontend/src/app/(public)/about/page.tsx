@@ -13,15 +13,10 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/about" },
-  // Falls back to the site's default OG image (not inherited automatically
-  // from layout.tsx — see the shop/[id] product page for why).
-  openGraph: {
-    title,
-    description,
-    url: "/about",
-    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
-  },
-  twitter: { title, description, images: ["/og-image.png"] },
+  // No `images` here — app/opengraph-image.tsx generates the default
+  // branded image automatically for any page that doesn't set its own.
+  openGraph: { title, description, url: "/about" },
+  twitter: { title, description },
 };
 
 // The Organization itself is declared once, on the homepage; this only marks

@@ -9,12 +9,10 @@ const description = "Explore products by category.";
 export const metadata: Metadata = {
   title,
   description,
-  openGraph: {
-    title,
-    description,
-    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
-  },
-  twitter: { title, description, images: ["/og-image.png"] },
+  // No `images` here — app/opengraph-image.tsx generates the default
+  // branded image automatically for any page that doesn't set its own.
+  openGraph: { title, description },
+  twitter: { title, description },
 };
 
 export default async function CategoriesPage() {
