@@ -238,29 +238,33 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               <button
                 onClick={prev}
                 aria-label="Previous slide"
-                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/30 bg-black/45 text-white transition-colors hover:bg-white/20"
+                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/30 bg-black/45 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
               >
                 <ChevronLeft size={14} strokeWidth={2.4} />
               </button>
               <button
                 onClick={next}
                 aria-label="Next slide"
-                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/30 bg-black/45 text-white transition-colors hover:bg-white/20"
+                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/30 bg-black/45 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
               >
                 <ChevronRight size={14} strokeWidth={2.4} />
               </button>
             </div>
 
-            <div className="absolute top-16 right-4 z-40 flex items-center gap-1.5 sm:top-auto sm:right-[5%] sm:bottom-[5%] sm:left-auto">
+            <div className="absolute top-16 right-4 z-40 flex items-center sm:top-auto sm:right-[5%] sm:bottom-[5%] sm:left-auto">
               {slides.map((s, dotIndex) => (
                 <button
                   key={s.id}
                   onClick={() => goTo(dotIndex)}
                   aria-label={`Go to slide ${dotIndex + 1}`}
-                  className={`h-1.5 rounded-full transition-all ${
-                    dotIndex === activeIndex ? "w-5 bg-white" : "w-1.5 bg-white/50 hover:bg-white/70"
-                  }`}
-                />
+                  className="rounded-full p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <span
+                    className={`block h-1.5 rounded-full transition-all ${
+                      dotIndex === activeIndex ? "w-5 bg-white" : "w-1.5 bg-white/50 hover:bg-white/70"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           </>
