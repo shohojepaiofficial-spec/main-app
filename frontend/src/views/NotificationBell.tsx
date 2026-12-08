@@ -28,7 +28,7 @@ export function NotificationBell() {
   const markRead = useNotificationStore((s) => s.markRead);
   const markAllRead = useNotificationStore((s) => s.markAllRead);
   const [isOpen, setIsOpen] = useState(false);
-  const [panelPos, setPanelPos] = useState<{ top: number; right: number } | null>(null);
+  const [panelPos, setPanelPos] = useState<{ top: number; left: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -37,7 +37,13 @@ export function NotificationBell() {
     const reposition = () => {
       const rect = buttonRef.current?.getBoundingClientRect();
       if (!rect) return;
-      setPanelPos({ top: rect.bottom + 8, right: Math.max(8, window.innerWidth - rect.right) });
+      // Matches the panel's own w-[min(22rem,calc(100vw-1rem))] class — right-align
+      // under the button by default, but clamp so it never runs off either edge
+      // (the old right-anchored math pushed it fully off-screen for a bell near
+      // the left edge, e.g. the dashboard sidebar).
+      const panelWidth = Math.min(352, window.innerWidth - 16);
+      const left = Math.min(Math.max(8, rect.right - panelWidth), window.innerWidth - panelWidth - 8);
+      setPanelPos({ top: rect.bottom + 8, left });
     };
     reposition();
     const onClickOutside = (e: MouseEvent) => {
@@ -89,7 +95,7 @@ export function NotificationBell() {
         createPortal(
           <div
             ref={panelRef}
-            style={{ top: panelPos.top, right: panelPos.right, backgroundColor: "var(--surface)", isolation: "isolate" }}
+            style={{ top: panelPos.top, left: panelPos.left, backgroundColor: "var(--surface)", isolation: "isolate" }}
             className="fixed z-[100] w-[min(22rem,calc(100vw-1rem))] overflow-hidden rounded-md border border-border shadow-lg"
           >
             <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2">
