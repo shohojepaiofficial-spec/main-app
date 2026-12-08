@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Store } from "lucide-react";
 import { toJsonLdScript } from "@/lib/jsonLd";
-import { SITE_NAME, SITE_URL } from "@/lib/seo";
+import { SITE_NAME, SITE_URL, DEFAULT_OG_IMAGE } from "@/lib/seo";
 import { getLegalPage } from "@/services/legalPageService";
 import { LegalPageContent } from "@/views/LegalPageContent";
 
@@ -13,10 +13,10 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/about" },
-  // No `images` here — app/opengraph-image.tsx generates the default
-  // branded image automatically for any page that doesn't set its own.
-  openGraph: { title, description, url: "/about" },
-  twitter: { title, description },
+  // Explicit images: Next doesn't merge openGraph.images from the root
+  // layout once a page sets its own openGraph object — see DEFAULT_OG_IMAGE.
+  openGraph: { title, description, url: "/about", images: [DEFAULT_OG_IMAGE] },
+  twitter: { title, description, images: [DEFAULT_OG_IMAGE.url] },
 };
 
 // The Organization itself is declared once, on the homepage; this only marks

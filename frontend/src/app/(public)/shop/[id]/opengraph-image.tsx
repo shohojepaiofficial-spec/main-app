@@ -55,10 +55,12 @@ function fallbackImage(alt: string) {
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const product = await getProductById(id);
+  // In parallel, not sequential — these are independent fetches, and every
+  // bit of latency here matters: link-preview crawlers (WhatsApp's
+  // especially) time out much faster than a browser tab would.
+  const [product, activePromos] = await Promise.all([getProductById(id), getActivePromoCodes()]);
   if (!product) return fallbackImage(SITE_NAME);
 
-  const activePromos = await getActivePromoCodes();
   const promo = pickProductPromo(activePromos, product._id);
   const discountedPrice = promo
     ? promo.discountType === "percentage"

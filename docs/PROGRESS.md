@@ -2342,3 +2342,45 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   (`content-length: 82681`, the cache-control string above). Left: deploy
   and confirm a product link now previews correctly in both WhatsApp and
   Messenger, not just the homepage.
+
+## 2026-12-08 (10)
+- User reported (with a WhatsApp screenshot) that the homepage link
+  sometimes previews correctly after waiting a few seconds before sending,
+  but /privacy, /shop, and other static pages never show an image no
+  matter how long they wait. That phrasing — "doesn't matter how long I
+  wait" — was the tell: a slow-but-working image eventually loads with
+  enough wait; a genuinely missing image never will.
+- Checked every static page's actual HTML output via curl and confirmed:
+  about, returns, privacy, terms, shipping, contact, categories,
+  store-locations, and the /shop listing all had **no `<meta
+  property="og:image">` tag whatsoever** — not slow, not failing to load,
+  simply never emitted. (`about` and `returns` predate this week's
+  changes entirely, so this wasn't something introduced recently — it's
+  been broken since those pages were written.)
+- Root cause: contrary to the assumption made earlier this session (that
+  Next.js merges `openGraph` fields from a layout into a page that defines
+  its own `openGraph` object), it does not — once a page provides its own
+  `openGraph`, Next replaces the parent's whole object rather than filling
+  in gaps. The root layout's `openGraph.images` (added a few turns back)
+  never reached any page that sets its own `openGraph`, which is all of
+  them except the bare homepage (which has no metadata export of its own,
+  so it fully inherits from the layout — explaining why only the homepage
+  ever showed an image).
+- Fix: added `DEFAULT_OG_IMAGE = { url: "/og-image.jpg", width: 1200,
+  height: 630 }` to `frontend/src/lib/seo.ts`, and spread it into
+  `openGraph.images`/`twitter.images` on all 9 affected pages (`about`,
+  `returns`, `privacy`, `terms`, `shipping`, `contact`, `categories`,
+  `store-locations`, `shop/page.tsx`'s `generateMetadata`). Also replaced
+  each page's now-stale "app/opengraph-image.tsx generates the default"
+  comment (that file was deleted two sessions ago) with a note pointing at
+  `DEFAULT_OG_IMAGE`.
+- Also parallelized `shop/[id]/opengraph-image.tsx`'s two independent DB
+  calls (`getProductById`, `getActivePromoCodes`) with `Promise.all` instead
+  of sequential awaits, shaving some latency off the one dynamic OG route,
+  since WhatsApp/Messenger crawlers are reportedly far less patient than a
+  browser tab.
+- Checks: `tsc --noEmit` clean. Verified locally — curled every one of the
+  9 pages against the dev server and confirmed each now emits
+  `<meta property="og:image" content="https://shohojepai.com/og-image.jpg">`.
+  Left: deploy and re-check each page in WhatsApp directly (not just Meta's
+  debugger, which was never the actual problem here).

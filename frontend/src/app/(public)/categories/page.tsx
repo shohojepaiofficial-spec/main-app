@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getProductCategories } from "@/services/productService";
 import { CategoryTile } from "@/views/CategoryTile";
 import { T } from "@/components/ui/T";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 const title = "Categories";
 const description = "Explore products by category.";
@@ -9,11 +10,11 @@ const description = "Explore products by category.";
 export const metadata: Metadata = {
   title,
   description,
-  // No `images` here — app/opengraph-image.tsx generates the default
-  // branded image automatically for any page that doesn't set its own.
+  // Explicit images: Next doesn't merge openGraph.images from the root
+  // layout once a page sets its own openGraph object — see DEFAULT_OG_IMAGE.
   alternates: { canonical: "/categories" },
-  openGraph: { title, description, url: "/categories" },
-  twitter: { title, description },
+  openGraph: { title, description, url: "/categories", images: [DEFAULT_OG_IMAGE] },
+  twitter: { title, description, images: [DEFAULT_OG_IMAGE.url] },
 };
 
 export default async function CategoriesPage() {

@@ -9,6 +9,7 @@ import { PromoAutoApply } from "@/views/PromoAutoApply";
 import { AppliedPromo } from "@/models";
 import { T } from "@/components/ui/T";
 import { matchShopCategory } from "@/lib/shopCategory";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 type ShopSearchParams = { category?: string; page?: string; promo?: string };
 
@@ -44,10 +45,10 @@ export async function generateMetadata({
     // Unknown categories and ?promo= links all point search engines at the
     // real page, so they never index a URL someone made up.
     alternates: { canonical: canonicalPath },
-    // No `images` here — app/opengraph-image.tsx generates the default
-    // branded image automatically for any page that doesn't set its own.
-    openGraph: { title, description, url: canonicalPath },
-    twitter: { title, description },
+    // Explicit images: Next doesn't merge openGraph.images from the root
+    // layout once a page sets its own openGraph object — see DEFAULT_OG_IMAGE.
+    openGraph: { title, description, url: canonicalPath, images: [DEFAULT_OG_IMAGE] },
+    twitter: { title, description, images: [DEFAULT_OG_IMAGE.url] },
   };
 }
 

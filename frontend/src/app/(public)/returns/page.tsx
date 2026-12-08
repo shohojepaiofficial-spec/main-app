@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { RotateCcw } from "lucide-react";
 import { getLegalPage } from "@/services/legalPageService";
 import { LegalPageContent } from "@/views/LegalPageContent";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 const title = "Returns & Exchanges";
 const description =
@@ -11,10 +12,10 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/returns" },
-  // No `images` here — app/opengraph-image.tsx generates the default
-  // branded image automatically for any page that doesn't set its own.
-  openGraph: { title, description, url: "/returns" },
-  twitter: { title, description },
+  // Explicit images: Next doesn't merge openGraph.images from the root
+  // layout once a page sets its own openGraph object — see DEFAULT_OG_IMAGE.
+  openGraph: { title, description, url: "/returns", images: [DEFAULT_OG_IMAGE] },
+  twitter: { title, description, images: [DEFAULT_OG_IMAGE.url] },
 };
 
 export default async function ReturnsPage() {

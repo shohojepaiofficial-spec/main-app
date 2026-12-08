@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ContactView } from "@/views/ContactView";
 import { getSocialLinks, getContactInfo } from "@/services/siteSettingsService";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 const title = "Contact Us";
 const description = "Get in touch with our team.";
@@ -8,11 +9,11 @@ const description = "Get in touch with our team.";
 export const metadata: Metadata = {
   title,
   description,
-  // No `images` here — app/opengraph-image.tsx generates the default
-  // branded image automatically for any page that doesn't set its own.
+  // Explicit images: Next doesn't merge openGraph.images from the root
+  // layout once a page sets its own openGraph object — see DEFAULT_OG_IMAGE.
   alternates: { canonical: "/contact" },
-  openGraph: { title, description, url: "/contact" },
-  twitter: { title, description },
+  openGraph: { title, description, url: "/contact", images: [DEFAULT_OG_IMAGE] },
+  twitter: { title, description, images: [DEFAULT_OG_IMAGE.url] },
 };
 
 export default async function ContactPage() {
