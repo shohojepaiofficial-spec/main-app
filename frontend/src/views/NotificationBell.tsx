@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { formatDistanceToNowStrict } from "date-fns";
 import { Bell } from "lucide-react";
@@ -11,10 +12,15 @@ import { AppNotification } from "@/models";
 // The bell: unread count badge, and a dropdown of the latest notifications.
 // Data comes from useNotificationStore (kept fresh by
 // useNotificationPolling); this only renders and passes clicks back.
-// `placement`: "right" opens under the bell from its right edge (navbar,
-// phone top bar); "sidebar" opens beside the desktop dashboard sidebar,
-// which scrolls and is too narrow to hold the panel without clipping it.
-export function NotificationBell({ placement = "right" }: { placement?: "right" | "sidebar" }) {
+// The panel is portaled to document.body and positioned from the bell
+// button's live bounding rect — not a DOM descendant of the sidebar/navbar,
+// so it can't inherit their stacking context. A `fixed` panel nested inside
+// a `sticky` scrolling ancestor can get composited into that ancestor's own
+// layer in Chromium instead of the top-level viewport layer, which showed up
+// as the panel rendering see-through over page content; portaling avoids
+// that entirely and also keeps it correctly positioned at any viewport size
+// instead of the old hardcoded per-placement offsets.
+export function NotificationBell() {
   const { t } = useTranslations();
   const items = useNotificationStore((s) => s.items);
   const unreadCount = useNotificationStore((s) => s.unreadCount);
@@ -22,19 +28,33 @@ export function NotificationBell({ placement = "right" }: { placement?: "right" 
   const markRead = useNotificationStore((s) => s.markRead);
   const markAllRead = useNotificationStore((s) => s.markAllRead);
   const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [panelPos, setPanelPos] = useState<{ top: number; right: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    const reposition = () => {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setPanelPos({ top: rect.bottom + 8, right: Math.max(8, window.innerWidth - rect.right) });
+    };
+    reposition();
     const onClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setIsOpen(false);
+      const target = e.target as Node;
+      if (buttonRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setIsOpen(false);
     };
     const onEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") setIsOpen(false);
     };
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
     document.addEventListener("mousedown", onClickOutside);
     document.addEventListener("keydown", onEscape);
     return () => {
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
       document.removeEventListener("mousedown", onClickOutside);
       document.removeEventListener("keydown", onEscape);
     };
@@ -43,8 +63,9 @@ export function NotificationBell({ placement = "right" }: { placement?: "right" 
   const badge = unreadCount > 9 ? "9+" : String(unreadCount);
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative">
       <button
+        ref={buttonRef}
         onClick={() => setIsOpen((v) => !v)}
         className="relative flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-background"
         aria-label={
@@ -63,38 +84,43 @@ export function NotificationBell({ placement = "right" }: { placement?: "right" 
         )}
       </button>
 
-      {isOpen && (
-        <div
-          className={`${placement === "sidebar" ? "fixed left-[15.5rem] top-4" : "absolute right-0 mt-2"} z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-md border border-border bg-surface shadow-lg`}
-        >
-          <div className="flex items-center justify-between border-b border-border px-3 py-2">
-            <p className="text-sm font-semibold">{t("notifications.title", "Notifications")}</p>
-            {unreadCount > 0 && (
-              <button onClick={() => markAllRead()} className="text-xs font-medium text-primary hover:underline">
-                {t("notifications.markAllRead", "Mark all as read")}
-              </button>
-            )}
-          </div>
+      {isOpen &&
+        panelPos &&
+        createPortal(
+          <div
+            ref={panelRef}
+            style={{ top: panelPos.top, right: panelPos.right, backgroundColor: "var(--surface)", isolation: "isolate" }}
+            className="fixed z-[100] w-[min(22rem,calc(100vw-1rem))] overflow-hidden rounded-md border border-border shadow-lg"
+          >
+            <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2">
+              <p className="text-sm font-semibold">{t("notifications.title", "Notifications")}</p>
+              {unreadCount > 0 && (
+                <button onClick={() => markAllRead()} className="text-xs font-medium text-primary hover:underline">
+                  {t("notifications.markAllRead", "Mark all as read")}
+                </button>
+              )}
+            </div>
 
-          <ul className="max-h-[min(26rem,70vh)] overflow-y-auto">
-            {items.length === 0 && (
-              <li className="px-3 py-8 text-center text-sm text-muted">
-                {loaded ? t("notifications.empty", "No notifications yet") : t("notifications.loading", "Loading...")}
-              </li>
-            )}
-            {items.map((n) => (
-              <NotificationRow
-                key={n._id}
-                notification={n}
-                onOpen={() => {
-                  markRead(n._id);
-                  setIsOpen(false);
-                }}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
+            <ul className="max-h-[min(26rem,70vh)] overflow-y-auto bg-surface">
+              {items.length === 0 && (
+                <li className="bg-surface px-3 py-8 text-center text-sm text-muted">
+                  {loaded ? t("notifications.empty", "No notifications yet") : t("notifications.loading", "Loading...")}
+                </li>
+              )}
+              {items.map((n) => (
+                <NotificationRow
+                  key={n._id}
+                  notification={n}
+                  onOpen={() => {
+                    markRead(n._id);
+                    setIsOpen(false);
+                  }}
+                />
+              ))}
+            </ul>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -116,7 +142,7 @@ function NotificationRow({ notification: n, onOpen }: { notification: AppNotific
       </div>
     </div>
   );
-  const className = `block w-full border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-background ${unread ? "bg-primary/5" : ""}`;
+  const className = `block w-full border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-background ${unread ? "bg-primary/5" : "bg-surface"}`;
 
   return (
     <li>

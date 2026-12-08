@@ -224,7 +224,7 @@ export function DashboardSidebar() {
           {user && (
             <div className="mt-3 flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm font-medium">{user.name}</p>
-              <NotificationBell placement="sidebar" />
+              <NotificationBell />
             </div>
           )}
         </div>
