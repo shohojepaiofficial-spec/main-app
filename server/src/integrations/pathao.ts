@@ -106,6 +106,15 @@ interface PathaoEnvelope<T> {
   code?: number;
   message?: string;
   data?: T;
+  errors?: Record<string, string[]>;
+}
+
+// "Please fix the given errors" alone doesn't say which field — Pathao puts
+// the actual per-field reasons in `errors`.
+function pathaoErrorMessage(res: PathaoEnvelope<unknown>, fallback: string): string {
+  const fieldErrors = res.errors && Object.values(res.errors).flat().filter(Boolean);
+  if (fieldErrors?.length) return `${res.message || fallback}: ${fieldErrors.join("; ")}`;
+  return res.message || fallback;
 }
 
 export interface PathaoLocation {
@@ -260,7 +269,7 @@ export async function getPathaoPriceQuote(input: {
 
   const price = res.data?.final_price ?? res.data?.price;
   if (price == null) {
-    throw new Error(res.message || "Pathao price quote failed");
+    throw new Error(pathaoErrorMessage(res, "Pathao price quote failed"));
   }
   return { price };
 }
@@ -318,7 +327,7 @@ export async function createPathaoOrder(input: CreatePathaoOrderInput): Promise<
   });
 
   if (!res.data?.consignment_id) {
-    throw new Error(res.message || "Pathao order creation failed");
+    throw new Error(pathaoErrorMessage(res, "Pathao order creation failed"));
   }
   return {
     consignmentId: res.data.consignment_id,

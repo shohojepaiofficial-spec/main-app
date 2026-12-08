@@ -2523,3 +2523,6 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   new message, (2) cancelling an order with a courier booking shows the
   badge and staff notification, and (3) a mixed-eligibility bulk selection
   reports partial success correctly.
+
+## 2026-12-08
+- Real Pathao booking (WORK-03) 502'd with only "Please fix the given errors" — Pathao's validation `errors` object was not read from the response envelope, hiding the actual field-level reason. Added `pathaoErrorMessage()` in `server/src/integrations/pathao.ts` to fold `errors` into the thrown message, used by both `createPathaoOrder` and `getPathaoPriceQuote`. Verified with `tsc --noEmit`. Left: retry the real booking to see Pathao's actual field error and fix the underlying cause.
