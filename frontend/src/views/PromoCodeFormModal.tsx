@@ -1,11 +1,15 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import toast from "react-hot-toast";
+import { X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import * as promoService from "@/services/promoService";
+import * as productService from "@/services/productService";
+import { useDebouncedValue } from "@/controllers/useDebouncedValue";
 import { PromoCode, Product } from "@/models";
 
 const promoSchema = z
@@ -14,7 +18,7 @@ const promoSchema = z
     discountType: z.enum(["percentage", "flat"]),
     value: z.coerce.number().min(0, "Value can't be negative"),
     scope: z.enum(["all", "product"]),
-    productId: z.string().optional(),
+    productIds: z.array(z.string()).optional(),
     isActive: z.boolean(),
     expiresAt: z.string().optional(),
     showOnSite: z.boolean(),
@@ -30,11 +34,11 @@ const promoSchema = z
         message: "A percentage discount can't exceed 100",
       });
     }
-    if (values.scope === "product" && !values.productId) {
+    if (values.scope === "product" && !values.productIds?.length) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["productId"],
-        message: "Pick a product",
+        path: ["productIds"],
+        message: "Pick at least one product",
       });
     }
   });
@@ -61,6 +65,7 @@ function PromoForm({ editingPromo, products, onSaved, onClose }: PromoFormProps)
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<PromoFormValues>({
     resolver: zodResolver(promoSchema),
@@ -70,7 +75,7 @@ function PromoForm({ editingPromo, products, onSaved, onClose }: PromoFormProps)
           discountType: editingPromo.discountType,
           value: editingPromo.value,
           scope: editingPromo.scope,
-          productId: editingPromo.productId,
+          productIds: editingPromo.products?.map((p) => p.id) ?? [],
           isActive: editingPromo.isActive,
           expiresAt: editingPromo.expiresAt ? editingPromo.expiresAt.slice(0, 10) : "",
           showOnSite: editingPromo.showOnSite,
@@ -82,7 +87,7 @@ function PromoForm({ editingPromo, products, onSaved, onClose }: PromoFormProps)
           discountType: "percentage",
           value: 10,
           scope: "all",
-          productId: undefined,
+          productIds: [],
           isActive: true,
           expiresAt: "",
           showOnSite: false,
@@ -92,6 +97,58 @@ function PromoForm({ editingPromo, products, onSaved, onClose }: PromoFormProps)
   });
 
   const scope = useWatch({ control, name: "scope" });
+  const productIds = useWatch({ control, name: "productIds" }) ?? [];
+
+  // Selected products, kept as {id, name} pairs rather than just ids — an
+  // editing promo's product can be outside whatever page of `products` (or
+  // whatever's currently matched by a search) is loaded, so this is the
+  // only reliable source of the name to actually display for a selected
+  // chip. Seeded from the promo being edited, then added to as the admin
+  // searches and picks more.
+  const [selectedProducts, setSelectedProducts] = useState<{ id: string; name: string }[]>(
+    editingPromo?.products ?? []
+  );
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(searchQuery);
+  const [searchResults, setSearchResults] = useState<Product[]>(products);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // The initial `products` prop (the first page, unfiltered) is only a
+  // starting point — re-queries the server as the admin types, so picking a
+  // product isn't limited to whatever page happened to load first (the
+  // product picker used to cap at the first 48 products with no way to
+  // reach anything past that).
+  useEffect(() => {
+    let ignore = false;
+    setIsSearching(true);
+    productService
+      .getProducts({ search: debouncedQuery || undefined, limit: 48 })
+      .then((page) => {
+        if (!ignore) setSearchResults(page.items);
+      })
+      .finally(() => {
+        if (!ignore) setIsSearching(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [debouncedQuery]);
+
+  const selectedIds = useMemo(() => new Set(productIds), [productIds]);
+
+  const addProduct = (product: Product) => {
+    if (selectedIds.has(product._id)) return;
+    const next = [...selectedProducts, { id: product._id, name: product.name }];
+    setSelectedProducts(next);
+    setValue("productIds", next.map((p) => p.id), { shouldValidate: true });
+  };
+
+  const removeProduct = (id: string) => {
+    const next = selectedProducts.filter((p) => p.id !== id);
+    setSelectedProducts(next);
+    setValue("productIds", next.map((p) => p.id), { shouldValidate: true });
+  };
 
   const onSubmit = async (values: PromoFormValues) => {
     const input = {
@@ -99,7 +156,7 @@ function PromoForm({ editingPromo, products, onSaved, onClose }: PromoFormProps)
       discountType: values.discountType,
       value: values.value,
       scope: values.scope,
-      productId: values.scope === "product" ? values.productId : undefined,
+      productIds: values.scope === "product" ? values.productIds : undefined,
       isActive: values.isActive,
       expiresAt: values.expiresAt || null,
       showOnSite: values.showOnSite,
@@ -162,26 +219,67 @@ function PromoForm({ editingPromo, products, onSaved, onClose }: PromoFormProps)
           className="w-full border border-border rounded px-3 py-2 bg-background mt-1"
         >
           <option value="all">All products</option>
-          <option value="product">One specific product</option>
+          <option value="product">Specific product(s)</option>
         </select>
       </div>
 
       {scope === "product" && (
         <div>
-          <label className="text-sm font-medium">Product</label>
-          <select
-            {...register("productId")}
-            className="w-full border border-border rounded px-3 py-2 bg-background mt-1"
-          >
-            <option value="">Select a product...</option>
-            {products.map((product) => (
-              <option key={product._id} value={product._id}>
-                {product.name}
-              </option>
-            ))}
-          </select>
-          {errors.productId && (
-            <p className="text-red-600 text-sm mt-1">{errors.productId.message}</p>
+          <label className="text-sm font-medium">Products</label>
+
+          {selectedProducts.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-1 mb-2">
+              {selectedProducts.map((p) => (
+                <span
+                  key={p.id}
+                  className="inline-flex items-center gap-1 rounded-full bg-surface border border-border pl-2.5 pr-1 py-1 text-xs"
+                >
+                  {p.name}
+                  <button
+                    type="button"
+                    onClick={() => removeProduct(p.id)}
+                    className="rounded-full p-0.5 hover:bg-border"
+                    aria-label={`Remove ${p.name}`}
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search products by name..."
+            className="w-full border border-border rounded px-3 py-2 bg-background"
+          />
+          <div className="mt-1 max-h-48 overflow-y-auto rounded border border-border">
+            {isSearching ? (
+              <p className="px-3 py-2 text-sm text-muted">Searching...</p>
+            ) : searchResults.length === 0 ? (
+              <p className="px-3 py-2 text-sm text-muted">No products found.</p>
+            ) : (
+              searchResults.map((product) => (
+                <button
+                  key={product._id}
+                  type="button"
+                  disabled={selectedIds.has(product._id)}
+                  onClick={() => addProduct(product)}
+                  className="flex w-full items-center justify-between px-3 py-2 text-sm text-left hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed border-b border-border last:border-b-0"
+                >
+                  {product.name}
+                  {selectedIds.has(product._id) && <span className="text-xs text-muted">Added</span>}
+                </button>
+              ))
+            )}
+          </div>
+          {/* 48-at-a-time, same cap as the rest of the admin — search to
+              narrow down to a product outside whatever page loaded first. */}
+          <p className="text-xs text-muted mt-1">Showing up to 48 matches — search by name to narrow down.</p>
+          {errors.productIds && (
+            <p className="text-red-600 text-sm mt-1">{errors.productIds.message}</p>
           )}
         </div>
       )}

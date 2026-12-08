@@ -23,7 +23,7 @@ export interface PromoCodeInput {
   discountType: DiscountType;
   value: number;
   scope: PromoScope;
-  productId?: string;
+  productIds?: string[];
   isActive: boolean;
   expiresAt?: string | null;
   showOnSite: boolean;

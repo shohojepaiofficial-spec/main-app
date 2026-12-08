@@ -8,6 +8,14 @@ vi.mock("../models/Product", () => ({
 }));
 vi.mock("../models/PromoCode", () => ({
   PromoCode: { findOne: vi.fn() },
+  // Real implementation (not DB-backed), same as models/PromoCode.ts —
+  // mocking the module wipes out this plain helper too, so it's redeclared
+  // here rather than pulled in via importOriginal.
+  getPromoProductIds: (promo: { products?: { toString(): string }[]; product?: { toString(): string } }) => {
+    if (promo.products?.length) return promo.products.map((id) => id.toString());
+    if (promo.product) return [promo.product.toString()];
+    return [];
+  },
 }));
 
 import { Product } from "../models/Product";

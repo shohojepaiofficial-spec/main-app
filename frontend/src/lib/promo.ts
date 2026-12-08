@@ -10,7 +10,7 @@ export const formatPromoDiscount = (promo: AppliedPromo) =>
 // body and its opengraph-image route, so the rule can't quietly diverge
 // between what the page shows and what the social preview shows.
 export const pickProductPromo = (promos: AppliedPromo[], productId: string): AppliedPromo | undefined =>
-  promos.find((p) => p.scope === "product" && p.productId === productId) ??
+  promos.find((p) => p.scope === "product" && p.productIds?.includes(productId)) ??
   promos.find((p) => p.scope === "all");
 
 // Makes sure a link that's meant to carry a discount actually does, even if

@@ -18,7 +18,7 @@ describe("cart promo preview", () => {
   it("rounds a product-only percentage discount the same way", () => {
     useCartStore.setState({
       items: [line(), line({ productId: "p2", price: 500 })],
-      promo: { code: "TOWEL", discountType: "percentage", value: 12.5, scope: "product", productId: "p1" },
+      promo: { code: "TOWEL", discountType: "percentage", value: 12.5, scope: "product", productIds: ["p1"] },
     });
     expect(useCartStore.getState().discountAmount()).toBe(13); // 13.375
   });

@@ -1,37 +1,46 @@
 import { validateControllerInput } from "../middleware/controllerInput";
 import { Request, Response } from "express";
-import { Types } from "mongoose";
-import { PromoCode, DiscountType, PromoScope } from "../models/PromoCode";
+import { PromoCode, DiscountType, PromoScope, getPromoProductIds } from "../models/PromoCode";
 import { Product } from "../models/Product";
 import { isNonEmptyString } from "../utils/validate";
 import { promoFullyUsed } from "../utils/promoUsage";
 
-const shapePromo = (promo: InstanceType<typeof PromoCode>) => ({
-  id: promo.id,
-  code: promo.code,
-  discountType: promo.discountType,
-  value: promo.value,
-  scope: promo.scope,
-  productId: promo.product?.toString(),
-  isActive: promo.isActive,
-  expiresAt: promo.expiresAt,
-  showOnSite: promo.showOnSite ?? false,
-  maxUses: promo.maxUses ?? null,
-  maxUsesPerCustomer: promo.maxUsesPerCustomer ?? null,
-  usedCount: promo.usedCount ?? 0,
-  createdAt: promo.createdAt,
-});
+const shapePromo = (promo: InstanceType<typeof PromoCode>) => {
+  const productIds = getPromoProductIds(promo);
+  return {
+    id: promo.id,
+    code: promo.code,
+    discountType: promo.discountType,
+    value: promo.value,
+    scope: promo.scope,
+    // The first one, kept for callers that only ever need one representative
+    // product (ad/campaign deep links) — full set is in `products` below.
+    productId: productIds[0],
+    isActive: promo.isActive,
+    expiresAt: promo.expiresAt,
+    showOnSite: promo.showOnSite ?? false,
+    maxUses: promo.maxUses ?? null,
+    maxUsesPerCustomer: promo.maxUsesPerCustomer ?? null,
+    usedCount: promo.usedCount ?? 0,
+    createdAt: promo.createdAt,
+  };
+};
 
 export const getPromoCodes = async (_req: Request, res: Response) => {
   const promos = await PromoCode.find().sort({ createdAt: -1 });
-  const productIds = promos.map((p) => p.product).filter((id): id is Types.ObjectId => !!id);
-  const products = await Product.find({ _id: { $in: productIds } });
+  const allProductIds = [...new Set(promos.flatMap(getPromoProductIds))];
+  const products = await Product.find({ _id: { $in: allProductIds } });
   const nameById = new Map(products.map((p) => [p.id as string, p.name as string]));
 
   res.json(
     promos.map((promo) => ({
       ...shapePromo(promo),
-      productName: promo.product ? nameById.get(promo.product.toString()) : undefined,
+      // Paired by id rather than two parallel arrays — a deleted product is
+      // just dropped from this list (not left as a name-less gap that a
+      // naive zip of separate id/name arrays could misalign).
+      products: getPromoProductIds(promo)
+        .map((id) => ({ id, name: nameById.get(id) }))
+        .filter((p): p is { id: string; name: string } => !!p.name),
     }))
   );
 };
@@ -55,18 +64,18 @@ export const getActivePromoCodes = async (_req: Request, res: Response) => {
       discountType: promo.discountType,
       value: promo.value,
       scope: promo.scope,
-      productId: promo.product?.toString(),
+      productIds: getPromoProductIds(promo),
     }))
   );
 };
 
 const validateInput = (body: Record<string, unknown>) => {
-  const { code, discountType, value, scope, productId, isActive, expiresAt, showOnSite, maxUses, maxUsesPerCustomer } = body as {
+  const { code, discountType, value, scope, productIds, isActive, expiresAt, showOnSite, maxUses, maxUsesPerCustomer } = body as {
     code?: string;
     discountType?: DiscountType;
     value?: number;
     scope?: PromoScope;
-    productId?: string;
+    productIds?: string[];
     isActive?: boolean;
     expiresAt?: string | null;
     showOnSite?: boolean;
@@ -83,8 +92,8 @@ const validateInput = (body: Record<string, unknown>) => {
     return { error: "A percentage discount can't exceed 100" };
   }
   if (scope !== "all" && scope !== "product") return { error: "scope must be 'all' or 'product'" };
-  if (scope === "product" && !productId) {
-    return { error: "productId is required when scope is 'product'" };
+  if (scope === "product" && !productIds?.length) {
+    return { error: "Pick at least one product when scope is 'product'" };
   }
 
   return {
@@ -93,7 +102,7 @@ const validateInput = (body: Record<string, unknown>) => {
       discountType,
       value,
       scope,
-      product: scope === "product" ? productId : undefined,
+      products: scope === "product" ? productIds : undefined,
       isActive: isActive ?? true,
       expiresAt: expiresAt ? new Date(expiresAt) : undefined,
       showOnSite: showOnSite === true,
@@ -125,7 +134,12 @@ export const updatePromoCode = async (req: Request, res: Response) => {
 
   // A field left empty on the form (no expiry, no limit) is removed, not kept.
   const set = Object.fromEntries(Object.entries(data!).filter(([, v]) => v !== undefined));
-  const unset = Object.fromEntries((["expiresAt", "maxUses", "maxUsesPerCustomer", "product"] as const).filter((k) => data![k] === undefined).map((k) => [k, 1]));
+  // "product" (the deprecated singular field) is always unset on update —
+  // an edit always writes the current `products` array, so any leftover
+  // legacy field from before this change should stop shadowing it.
+  const unset = Object.fromEntries(
+    [...(["expiresAt", "maxUses", "maxUsesPerCustomer", "products"] as const).filter((k) => data![k] === undefined), "product"].map((k) => [k, 1])
+  );
   const promo = await PromoCode.findByIdAndUpdate(req.params.id, { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) }, {
     returnDocument: "after",
     runValidators: true,
@@ -164,9 +178,9 @@ export const validatePromoCode = async (req: Request, res: Response) => {
   }
   // Only enforce the product match when a productId was actually given (e.g.
   // applying from that product's page). Applying from the cart's generic
-  // promo box omits it — the client checks the returned productId against
+  // promo box omits it — the client checks the returned productIds against
   // what's actually in the cart itself instead.
-  if (promo.scope === "product" && productId !== undefined && promo.product?.toString() !== productId) {
+  if (promo.scope === "product" && productId !== undefined && !getPromoProductIds(promo).includes(productId)) {
     return res.status(400).json({ message: "This code doesn't apply to that product" });
   }
 
@@ -175,6 +189,6 @@ export const validatePromoCode = async (req: Request, res: Response) => {
     discountType: promo.discountType,
     value: promo.value,
     scope: promo.scope,
-    productId: promo.product?.toString(),
+    productIds: getPromoProductIds(promo),
   });
 };

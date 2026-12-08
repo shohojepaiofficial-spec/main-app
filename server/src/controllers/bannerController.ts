@@ -1,7 +1,7 @@
 import { validateControllerInput } from "../middleware/controllerInput";
 import { Response, Request } from "express";
 import { Banner, CtaLink } from "../models/Banner";
-import { PromoCode, IPromoCode } from "../models/PromoCode";
+import { PromoCode, IPromoCode, getPromoProductIds } from "../models/PromoCode";
 import { AuthRequest } from "../middleware/auth";
 import { storeUploadedFile, deleteUploadedFile } from "../utils/upload";
 import mongoose from "mongoose";
@@ -43,7 +43,7 @@ export const getBanners = async (_req: Request, res: Response) => {
     $or: [{ expiresAt: { $exists: false } }, { expiresAt: null }, { expiresAt: { $gt: new Date(now) } }],
   });
   const promoByProductId = new Map(
-    activeProductPromos.filter((p) => p.product).map((p) => [p.product!.toString(), p])
+    activeProductPromos.flatMap((p) => getPromoProductIds(p).map((id) => [id, p] as const))
   );
 
   res.json(
@@ -75,7 +75,7 @@ export const getBanners = async (_req: Request, res: Response) => {
               discountType: promo.discountType,
               value: promo.value,
               scope: promo.scope,
-              productId: promo.product?.toString(),
+              productIds: getPromoProductIds(promo),
             }
           : undefined,
       };

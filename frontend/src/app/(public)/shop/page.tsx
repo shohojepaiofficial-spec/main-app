@@ -66,7 +66,7 @@ export default async function ShopPage({
   ]);
 
   const promoByProductId = activePromos.reduce<Record<string, AppliedPromo>>((map, p) => {
-    if (p.scope === "product" && p.productId) map[p.productId] = p;
+    if (p.scope === "product") p.productIds?.forEach((id) => (map[id] = p));
     return map;
   }, {});
 

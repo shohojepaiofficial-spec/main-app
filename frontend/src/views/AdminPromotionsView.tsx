@@ -12,7 +12,11 @@ import { confirmDialog } from "@/lib/confirm";
 import { PromoCode } from "@/models";
 
 function shareLinkFor(promo: PromoCode) {
-  const path = promo.scope === "product" && promo.productId ? `/shop/${promo.productId}` : "/shop";
+  // Only deep-link to the product page when there's exactly one — a promo
+  // covering several products has no single page to point the link at, so
+  // it falls back to the generic shop link (the code still works there).
+  const singleProductId = promo.scope === "product" && promo.products?.length === 1 ? promo.products[0].id : undefined;
+  const path = singleProductId ? `/shop/${singleProductId}` : "/shop";
   return `${SITE_URL}${path}?promo=${encodeURIComponent(promo.code)}`;
 }
 
@@ -109,7 +113,11 @@ export function AdminPromotionsView() {
                       : formatCurrency(promo.value)}
                   </td>
                   <td className="py-3 pr-4 align-top text-sm text-muted">
-                    {promo.scope === "all" ? "All products" : promo.productName ?? "One product"}
+                    {promo.scope === "all"
+                      ? "All products"
+                      : promo.products?.length
+                        ? promo.products.map((p) => p.name).join(", ")
+                        : "Selected product(s)"}
                   </td>
                   <td className="py-3 pr-4 align-top text-sm">
                     {!promo.isActive ? (

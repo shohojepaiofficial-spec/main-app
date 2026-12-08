@@ -21,7 +21,7 @@ const fields: Record<string, string> = {
   createCampaign: "title sourceType productId promoCode channels emailSubject emailBody smsMessage",
   createBanner: "eyebrow accentColor title subtitle primaryCta secondaryCta promoCodeId isActive",
   updateBanner: "eyebrow accentColor title subtitle primaryCta secondaryCta promoCodeId isActive", reorderBanner: "direction",
-  createPromoCode: "code discountType value scope productId isActive expiresAt showOnSite maxUses maxUsesPerCustomer", updatePromoCode: "code discountType value scope productId isActive expiresAt showOnSite maxUses maxUsesPerCustomer",
+  createPromoCode: "code discountType value scope productIds isActive expiresAt showOnSite maxUses maxUsesPerCustomer", updatePromoCode: "code discountType value scope productIds isActive expiresAt showOnSite maxUses maxUsesPerCustomer",
   validatePromoCode: "code productId", trackEvent: "type path productId sessionId referrer",
   submitReview: "rating comment", replyToReview: "text", updateReviewReply: "text",
   updateUserAccess: "role permissions", updateTranslation: "bn", moveBanner: "direction",
@@ -125,6 +125,7 @@ export function validateControllerInput(name: string, req: Request) {
     if (field === "expiresAt") schema = z.string().datetime().nullable();
     if (field === "maxUses" || field === "maxUsesPerCustomer") schema = z.number().int().min(1).max(1_000_000).nullable();
     if (["productId", "promoCodeId"].includes(field)) schema = z.union([objectId, z.literal("")]);
+    if (field === "productIds") schema = z.array(objectId).max(100);
     shape[field] = schema.optional();
   }
   parseInput(z.object(shape).strict(), req.body ?? {});

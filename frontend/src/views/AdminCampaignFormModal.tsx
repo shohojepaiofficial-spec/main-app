@@ -186,10 +186,13 @@ export function AdminCampaignFormModal({ isOpen, onClose, onCreated }: AdminCamp
     setSelectedPromoCode(code);
     const promo = activePromos.find((p) => p.code === code);
     if (!promo) return;
-    const link =
-      promo.scope === "product" && promo.productId
-        ? `${SITE_URL}/shop/${promo.productId}?promo=${promo.code}`
-        : `${SITE_URL}/shop?promo=${promo.code}`;
+    // A multi-product promo has no single product to deep-link to — fall
+    // back to the generic shop link with the code applied, same as a
+    // sitewide promo.
+    const singleProductId = promo.scope === "product" && promo.productIds?.length === 1 ? promo.productIds[0] : undefined;
+    const link = singleProductId
+      ? `${SITE_URL}/shop/${singleProductId}?promo=${promo.code}`
+      : `${SITE_URL}/shop?promo=${promo.code}`;
     setTitle(`${promo.code} — ${formatPromoDiscount(promo)}`);
     setEmailSubject(`${formatPromoDiscount(promo)} with code ${promo.code}`);
     setEmailBody(

@@ -6,7 +6,7 @@ import mongoose, { ClientSession, Types } from "mongoose";
 import { Order, OrderSource, PaymentMethod } from "../models/Order";
 import { Review } from "../models/Review";
 import { Product } from "../models/Product";
-import { PromoCode } from "../models/PromoCode";
+import { PromoCode, getPromoProductIds } from "../models/PromoCode";
 import { SiteSettings } from "../models/SiteSettings";
 import { claimPromoUse, hasPriorOrders, PromoCustomer } from "../utils/promoUsage";
 import { paymentLink } from "../utils/paymentLinks";
@@ -251,9 +251,10 @@ export async function computeOrderTotals(
             : Math.min(promo.value, itemsTotal);
         appliedCode = promo.code;
       } else {
-        // Every line of the promo's product counts — with variants, one
-        // product can be several lines (two sizes of the same hoodie).
-        const lines = orderItems.filter((i) => i.product === promo.product?.toString());
+        // Every line of any of the promo's products counts — with variants,
+        // one product can be several lines (two sizes of the same hoodie).
+        const promoProductIds = getPromoProductIds(promo);
+        const lines = orderItems.filter((i) => promoProductIds.includes(i.product));
         if (lines.length > 0) {
           const lineTotal = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
           discount =

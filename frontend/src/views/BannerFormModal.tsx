@@ -252,7 +252,7 @@ function BannerForm({ editingBanner, promoCodes, onSaved, onClose }: BannerFormP
           {promoCodes.map((promo) => (
             <option key={promo.id} value={promo.id}>
               {promo.code} ({promo.discountType === "percentage" ? `${promo.value}%` : promo.value}
-              {promo.scope === "product" ? ` — ${promo.productName ?? "one product"}` : " — all products"})
+              {promo.scope === "product" ? ` — ${promo.products?.map((p) => p.name).join(", ") || "selected product(s)"}` : " — all products"})
             </option>
           ))}
         </select>

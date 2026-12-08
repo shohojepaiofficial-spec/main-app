@@ -1,7 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request, Response } from "express";
 
-vi.mock("../models/PromoCode", () => ({ PromoCode: { find: vi.fn(), findOne: vi.fn(), findByIdAndUpdate: vi.fn() } }));
+vi.mock("../models/PromoCode", () => ({
+  PromoCode: { find: vi.fn(), findOne: vi.fn(), findByIdAndUpdate: vi.fn() },
+  // Real implementation (not DB-backed), same as models/PromoCode.ts —
+  // mocking the module wipes out this plain helper too, so it's redeclared
+  // here rather than pulled in via importOriginal.
+  getPromoProductIds: (promo: { products?: { toString(): string }[]; product?: { toString(): string } }) => {
+    if (promo.products?.length) return promo.products.map((id) => id.toString());
+    if (promo.product) return [promo.product.toString()];
+    return [];
+  },
+}));
 vi.mock("../models/Product", () => ({ Product: { find: vi.fn() } }));
 import { PromoCode } from "../models/PromoCode";
 import { getActivePromoCodes, validatePromoCode, updatePromoCode } from "./promoCodeController";
@@ -41,6 +51,6 @@ describe("updatePromoCode", () => {
     await updatePromoCode({ params: { id: "507f1f77bcf86cd799439011" }, body } as unknown as Request, res as unknown as Response);
     const update = vi.mocked(PromoCode.findByIdAndUpdate).mock.calls[0][1] as { $set: Record<string, unknown>; $unset: Record<string, unknown> };
     expect(update.$set).toMatchObject({ code: "SAVE10", showOnSite: false, maxUsesPerCustomer: 1 });
-    expect(update.$unset).toEqual({ expiresAt: 1, maxUses: 1, product: 1 });
+    expect(update.$unset).toEqual({ expiresAt: 1, maxUses: 1, products: 1, product: 1 });
   });
 });

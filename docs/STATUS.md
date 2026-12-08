@@ -118,6 +118,7 @@ Dates point to the matching entries in [PROGRESS.md](PROGRESS.md).
 - Product variants (size/colour/weight with own price, stock, SKU, photo) — passed end-to-end live (09-27, 10-05).
 - Pre-orders with COD/online discounts (10-06).
 - Promo codes, banners, social ads to Facebook + Instagram (X removed), email campaigns with unsubscribe (09-14…09-30).
+- Promo codes can target several specific products at once, not just one (`PromoCode.products`, backward-compatible with existing single-`product` codes); the admin product picker is now a searchable multi-select instead of a dropdown capped at the first 48 products (12-08).
 - Reviews: verified-purchase badge, moderation, store replies (09-15, 09-28).
 - Wishlist "move all to cart", case-insensitive categories, analytics 180-day retention (09-15).
 - Server-side filters + pagination on Manage Products/Users, "Create ad" shortcut (09-26).

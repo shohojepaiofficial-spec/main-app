@@ -690,8 +690,12 @@ export interface PromoCode {
   discountType: DiscountType;
   value: number;
   scope: PromoScope;
+  // The first product only, for callers that just need one representative
+  // product to link to (ad/campaign deep links). `products` below has the
+  // full set — use that for anything that needs every product a "product"
+  // scope promo covers (the edit form, the admin list's display).
   productId?: string;
-  productName?: string;
+  products?: { id: string; name: string }[];
   isActive: boolean;
   expiresAt?: string | null;
   // Listed in the public announcement strip / product badges only when true.
@@ -709,7 +713,7 @@ export interface AppliedPromo {
   discountType: DiscountType;
   value: number;
   scope: PromoScope;
-  productId?: string;
+  productIds?: string[];
 }
 
 export type AnalyticsEventType = "page_view" | "product_click";

@@ -7,12 +7,12 @@ describe("proxy upload budget", () => {
   });
   it("rejects an aggregate payload even when individual images fit", () => {
     const data = new FormData();
-    for (let i = 0; i < 6; i++) data.append("images", new Blob([new Uint8Array(4 * 1024 * 1024)]), `photo-${i}.png`);
-    expect(() => validateMultipartSize(data)).toThrow("total less than 22 MB");
+    for (let i = 0; i < 11; i++) data.append("images", new Blob([new Uint8Array(12 * 1024 * 1024)]), `photo-${i}.png`);
+    expect(() => validateMultipartSize(data)).toThrow("total less than 122 MB");
   });
-  it("accepts 5 full-size images in one request", () => {
+  it("accepts 10 full-size images in one request", () => {
     const data = new FormData();
-    for (let i = 0; i < 5; i++) data.append("images", new Blob([new Uint8Array(4 * 1024 * 1024)]), `photo-${i}.png`);
+    for (let i = 0; i < 10; i++) data.append("images", new Blob([new Uint8Array(12 * 1024 * 1024)]), `photo-${i}.png`);
     expect(() => validateMultipartSize(data)).not.toThrow();
   });
 });

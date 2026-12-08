@@ -221,9 +221,13 @@ function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFor
     setCaption(
       `Use code ${promo.code} for ${formatPromoDiscount(promo)}! Limited time only — shop now.`
     );
+    // A multi-product promo has no single product to deep-link to — fall
+    // back to the generic shop link with the code applied, same as a
+    // sitewide promo.
+    const singleProductId = promo.scope === "product" && promo.productIds?.length === 1 ? promo.productIds[0] : undefined;
     setLink(
-      promo.scope === "product" && promo.productId
-        ? `${SITE_URL}/shop/${promo.productId}?promo=${promo.code}`
+      singleProductId
+        ? `${SITE_URL}/shop/${singleProductId}?promo=${promo.code}`
         : `${SITE_URL}/shop?promo=${promo.code}`
     );
   };

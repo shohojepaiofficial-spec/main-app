@@ -2384,3 +2384,61 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   `<meta property="og:image" content="https://shohojepai.com/og-image.jpg">`.
   Left: deploy and re-check each page in WhatsApp directly (not just Meta's
   debugger, which was never the actual problem here).
+
+## 2026-12-08 (11)
+- User asked to verify the add-product → create-promo → customer-selects-
+  product flow end-to-end. Audit (via a research agent) found the core flow
+  solid — the server always independently re-validates and recomputes the
+  discount against actual cart contents at checkout, never trusting a
+  client-sent discount — but flagged two real gaps: a promo code could only
+  ever target exactly one product (no multi-product scope), and the admin
+  product picker was a plain `<select>` capped at the first 48 products
+  with no way to reach anything past that. Asked to fix both.
+- **Multi-product promo scope**: `server/src/models/PromoCode.ts` gets a
+  new `products: Types.ObjectId[]` field; the old single `product` field is
+  kept (deprecated, never written by new code) purely so promo codes
+  created before this change keep working with no data migration. Added
+  `getPromoProductIds(promo)` as the one place that reads either field —
+  every consumer (`orderController.ts`'s `computeOrderTotals`,
+  `promoCodeController.ts`'s `validatePromoCode`/`getPromoCodes`/
+  `getActivePromoCodes`, `bannerController.ts`'s CTA-to-promo inference)
+  now goes through it instead of reading `.product` directly.
+- `promoCodeController.ts`'s `getPromoCodes` now returns `products: {id,
+  name}[]` (paired by id, not two parallel arrays — avoids a
+  misalignment bug if a referenced product was deleted and silently
+  dropped from a name list but not an id list).
+- Frontend: `PromoCode.products`/`AppliedPromo.productIds` replace the old
+  singular fields everywhere they were read for actual scope matching
+  (`lib/promo.ts#pickProductPromo`, `useCartStore.ts#discountAmount`).
+  Places that just need *one* representative product to build a link
+  (`AdminAdFormModal`, `AdminCampaignFormModal`, `AdminPromotionsView`'s
+  share link) now explicitly check for exactly one product and fall back to
+  the generic `/shop` link otherwise, rather than silently picking the
+  first of several.
+- **Searchable multi-select picker**: `PromoCodeFormModal.tsx`'s product
+  field is now a search box (debounced via the existing
+  `useDebouncedValue`) plus a results list capped at 48 matches — the same
+  per-request cap as before, but now a non-issue since searching narrows
+  results instead of being stuck on page 1 of everything. Selected products
+  show as removable chips, tracked locally as `{id, name}` pairs (not just
+  ids) so a promo being edited can display a product's name even if that
+  product doesn't happen to be in the current search results.
+- `server/src/middleware/controllerInput.ts`'s allow-list for
+  `createPromoCode`/`updatePromoCode` updated from `productId` to
+  `productIds` (an array of ObjectIds, max 100) — the strict per-route body
+  schema would have rejected the new field name otherwise.
+- Caught and fixed while testing: bumping `MAX_IMAGE_FILES` from 5 to 10 in
+  an earlier session (today, turn 5) broke `imageUpload.test.ts` — one test
+  hardcoded "6 images exceeds the limit", which stopped being true at the
+  new cap of 10. That change had shipped without running the full test
+  suite; fixed the test's numbers to match the new 10-image/122MB budget.
+- Checks: `tsc --noEmit` clean on both frontend and server. Full test
+  suites: server 58 files / 646 tests passing; frontend 21/22 files passing
+  (the one failure, `pageHelp.test.ts`, is pre-existing and unrelated —
+  confirmed untouched by this session, about missing admin help-text
+  coverage on unrelated pages). Could not run a live local end-to-end check
+  (local backend can't reach the MongoDB Atlas cluster from this
+  environment — DNS SRV lookup refused). Left: deploy and manually create a
+  promo scoped to 2+ products, confirm it discounts a cart containing
+  either one, and confirm the product search picker finds a product beyond
+  the first 48.

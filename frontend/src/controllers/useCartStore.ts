@@ -109,7 +109,7 @@ export const useCartStore = create<CartState>()(
         // it's actually in the cart (e.g. a code shared for one product
         // applied while browsing, then something else added instead). Same
         // rule as the server's computeOrderTotals.
-        const lines = items.filter((i) => i.productId === promo.productId);
+        const lines = items.filter((i) => promo.productIds?.includes(i.productId));
         if (lines.length === 0) return 0;
         const lineTotal = lines.reduce((sum, i) => sum + i.quantity * i.price, 0);
         return Math.round(promo.discountType === "percentage"
