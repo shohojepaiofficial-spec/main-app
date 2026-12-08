@@ -130,6 +130,7 @@ Dates point to the matching entries in [PROGRESS.md](PROGRESS.md).
 - Default OG image, per-page OG/Twitter cards, Organization/WebSite JSON-LD (09-22, 09-23).
 - Branded dynamic OG images (sitewide + per-product) via next/og; fixed product OG route 502ing because Satori can't decode the Cloudinary .webp product photos (12-08).
 - Site-wide OG image now uses the live hero banner photo as backdrop; product OG cards show the English half of the product name only (Satori can't shape Bangla conjuncts correctly) (12-08).
+- Fixed static pages (privacy, terms, shipping, contact, categories, store-locations, /shop listing) sharing the homepage's og:title/description/image on Facebook: their `openGraph` metadata was missing (or missing `url`), so Next inherited the root layout's `openGraph.url: SITE_URL` wholesale instead of merging just the missing field (12-08).
 - Search Console + Bing verified, sitemap "Success" (09-23).
 - GTM `GTM-K7HP3TNT` + Meta Pixel, PageView on in-site navigation verified live (09-22, 10-05).
 

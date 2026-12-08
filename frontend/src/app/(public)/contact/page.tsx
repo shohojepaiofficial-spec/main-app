@@ -10,7 +10,8 @@ export const metadata: Metadata = {
   description,
   // No `images` here — app/opengraph-image.tsx generates the default
   // branded image automatically for any page that doesn't set its own.
-  openGraph: { title, description },
+  alternates: { canonical: "/contact" },
+  openGraph: { title, description, url: "/contact" },
   twitter: { title, description },
 };
 

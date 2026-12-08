@@ -4,9 +4,17 @@ import { SITE_NAME } from "@/lib/seo";
 import { getLegalPage } from "@/services/legalPageService";
 import { LegalPageContent } from "@/views/LegalPageContent";
 
+const title = "Terms of Service";
+const description = `The terms that apply when you shop at ${SITE_NAME}.`;
+
 export const metadata: Metadata = {
-  title: "Terms of Service",
-  description: `The terms that apply when you shop at ${SITE_NAME}.`,
+  title,
+  description,
+  alternates: { canonical: "/terms" },
+  // No `images` here — app/opengraph-image.tsx generates the default
+  // branded image automatically for any page that doesn't set its own.
+  openGraph: { title, description, url: "/terms" },
+  twitter: { title, description },
 };
 
 export default async function TermsPage() {

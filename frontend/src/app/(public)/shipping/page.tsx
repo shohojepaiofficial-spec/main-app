@@ -3,10 +3,18 @@ import { Truck } from "lucide-react";
 import { getLegalPage } from "@/services/legalPageService";
 import { LegalPageContent } from "@/views/LegalPageContent";
 
+const title = "Shipping & Delivery";
+const description =
+  "We deliver across all of Bangladesh. See delivery timelines and how your delivery fee is estimated at checkout.";
+
 export const metadata: Metadata = {
-  title: "Shipping & Delivery",
-  description:
-    "We deliver across all of Bangladesh. See delivery timelines and how your delivery fee is estimated at checkout.",
+  title,
+  description,
+  alternates: { canonical: "/shipping" },
+  // No `images` here — app/opengraph-image.tsx generates the default
+  // branded image automatically for any page that doesn't set its own.
+  openGraph: { title, description, url: "/shipping" },
+  twitter: { title, description },
 };
 
 export default async function ShippingPage() {

@@ -2163,3 +2163,27 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   falling back to the old plain gradient card if there's no active banner.
 - Checks: `tsc --noEmit` clean. Left: deploy and visually confirm both the
   default and product OG cards in Meta's Sharing Debugger.
+
+## 2026-12-08 (3)
+- Fixed legal/static pages showing the homepage's title, description, and
+  OG image when shared (confirmed via Meta's Sharing Debugger on
+  `/privacy`: "Redirect Path: og:url Meta Tag → https://shohojepai.com/",
+  preview showed the homepage's card). Root cause: `app/layout.tsx` sets a
+  default `openGraph: { title, description, url: SITE_URL, ... }`. Next.js
+  metadata only merges at the top level of the `Metadata` object — a page
+  that doesn't export its own `openGraph` key (or exports one missing
+  `url`) inherits the *entire* parent `openGraph` object as-is, not a
+  per-field merge. `privacy` and `terms` had no `openGraph` export at all;
+  `contact`, `categories`, `store-locations`, and `/shop`'s
+  `generateMetadata` had `openGraph: { title, description }` but no `url`,
+  so Facebook still followed the inherited homepage URL. Fixed all six to
+  match the already-correct `about`/`returns` pattern: own `openGraph.url`
+  (and `alternates.canonical`) pointing at the page's own path. Also added
+  `shipping`, which had the same gap.
+- Note (not fixed, needs a decision): Facebook Debugger also flags a
+  missing `fb:app_id` property as a warning on every page — only needed if
+  Facebook Insights/admin features for shared links are wanted; left alone
+  pending a real Facebook App ID.
+- Checks: `tsc --noEmit` clean. Left: deploy, then re-scrape each fixed
+  page in Meta's Sharing Debugger to confirm its own title/description/
+  image shows (and bust the cached homepage-card scrape).

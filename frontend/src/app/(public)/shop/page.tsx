@@ -36,16 +36,17 @@ export async function generateMetadata({
     ? `Browse our ${category} products.`
     : "Browse our full catalog of products.";
   const query = new URLSearchParams({ ...(category ? { category } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString();
+  const canonicalPath = query ? `/shop?${query}` : "/shop";
 
   return {
     title,
     description,
     // Unknown categories and ?promo= links all point search engines at the
     // real page, so they never index a URL someone made up.
-    alternates: { canonical: query ? `/shop?${query}` : "/shop" },
+    alternates: { canonical: canonicalPath },
     // No `images` here — app/opengraph-image.tsx generates the default
     // branded image automatically for any page that doesn't set its own.
-    openGraph: { title, description },
+    openGraph: { title, description, url: canonicalPath },
     twitter: { title, description },
   };
 }

@@ -4,9 +4,17 @@ import { SITE_NAME } from "@/lib/seo";
 import { getLegalPage } from "@/services/legalPageService";
 import { LegalPageContent } from "@/views/LegalPageContent";
 
+const title = "Privacy Policy";
+const description = `How ${SITE_NAME} collects, uses, and protects your information.`;
+
 export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: `How ${SITE_NAME} collects, uses, and protects your information.`,
+  title,
+  description,
+  alternates: { canonical: "/privacy" },
+  // No `images` here — app/opengraph-image.tsx generates the default
+  // branded image automatically for any page that doesn't set its own.
+  openGraph: { title, description, url: "/privacy" },
+  twitter: { title, description },
 };
 
 export default async function PrivacyPage() {
