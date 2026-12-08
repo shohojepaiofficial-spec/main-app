@@ -20,7 +20,7 @@ const storage = multer.memoryStorage();
 // frontend/src/lib/imageUpload.ts, which checks before uploading — keep the
 // two in sync.
 export const MAX_UPLOAD_MB = 12;
-export const MAX_UPLOAD_FILES = 5;
+export const MAX_UPLOAD_FILES = 10;
 
 const ALLOWED_EXTENSIONS = new Set([".jpeg", ".jpg", ".png", ".webp", ".gif"]);
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);

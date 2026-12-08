@@ -2214,3 +2214,29 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
 - Checks: `tsc --noEmit` clean. Left: deploy and confirm the homepage/
   static-page OG image now shows the illustration in Meta's Sharing
   Debugger.
+
+## 2026-12-08 (5)
+- User reported "can't upload more than three pictures at a time" and asked
+  for a 10-image cap plus visibility into what's happening during upload.
+  The actual cap was 5, not 3 (`frontend/src/lib/imageUpload.ts`'s
+  `MAX_IMAGE_FILES`, `server/src/utils/upload.ts`'s `MAX_UPLOAD_FILES`, and
+  the hardcoded `upload.array("images", 5)` in
+  `server/src/routes/productRoutes.ts:32-33`) — raised all three to 10 (the
+  route now imports `MAX_UPLOAD_FILES` instead of a second hardcoded
+  number). `MAX_MULTIPART_BYTES`/the proxy's body-size cap in
+  `frontend/src/app/api/backend/[...path]/route.ts` scale off
+  `MAX_IMAGE_FILES` automatically, so no separate change needed there. This
+  constant is shared by ads and store-location photo uploads too, so both
+  also went from 5 to 10.
+- The real complaint was no feedback during upload, not the count itself —
+  `ProductFormModal.tsx`'s submit button just said "Saving..." the whole
+  time. `productService.createProduct`/`updateProduct` now take an optional
+  `onUploadProgress` (wired to axios's `onUploadProgress`, which reports
+  bytes sent for the whole multipart body — there's no true per-image
+  breakdown once every file is bundled into one request) and the form shows
+  a live progress bar plus "Uploading X.X of Y.Y MB (NN%)", along with an
+  "N of 10 images used (M left)" count next to the file picker at all times
+  (previously just said "Up to 5 static images").
+- Checks: `tsc --noEmit` clean on both frontend and server. Left: deploy and
+  manually verify a 6-10 image product save shows the progress bar and
+  succeeds.

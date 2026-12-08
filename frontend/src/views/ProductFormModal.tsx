@@ -78,6 +78,10 @@ interface ProductFormProps {
 function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFormProps) {
   const [existingImages, setExistingImages] = useState<string[]>(editingProduct?.images ?? []);
   const [newImages, setNewImages] = useState<File[]>([]);
+  // Bytes, not just a percent, so the label can show "X.X of Y.Y MB" —
+  // the request bundles every image into one multipart body, so this is the
+  // whole request's progress, not any single image's.
+  const [uploadProgress, setUploadProgress] = useState<{ loaded: number; total: number } | null>(null);
 
   const {
     register,
@@ -181,21 +185,27 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
       codDiscountPercent: preorderCodDiscount,
       onlineDiscountPercent: preorderOnlineDiscount,
     };
+    setUploadProgress(newImages.length ? { loaded: 0, total: 1 } : null);
+    const onUploadProgress: productService.UploadProgressHandler = (loaded, total) =>
+      setUploadProgress({ loaded, total });
     try {
       const product = editingProduct
-        ? await productService.updateProduct(editingProduct._id, {
-            ...productValues,
-            ...variantPayload,
-            preorder,
-            newImages,
-            existingImages,
-          })
-        : await productService.createProduct({ ...productValues, ...variantPayload, preorder, newImages });
+        ? await productService.updateProduct(
+            editingProduct._id,
+            { ...productValues, ...variantPayload, preorder, newImages, existingImages },
+            onUploadProgress
+          )
+        : await productService.createProduct(
+            { ...productValues, ...variantPayload, preorder, newImages },
+            onUploadProgress
+          );
       toast.success(editingProduct ? "Product updated" : "Product created");
       onSaved(product);
       onClose();
     } catch (err) {
       toast.error(extractErrorMessage(err, "Failed to save product"));
+    } finally {
+      setUploadProgress(null);
     }
   };
 
@@ -410,8 +420,26 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
           className="mt-2 text-sm disabled:opacity-50"
         />
         <p className="text-xs text-muted mt-1">
-          Up to {MAX_IMAGES} static images · JPG, PNG, WebP or GIF · {MAX_IMAGE_MB}MB combined with form fields. No animation; up to 20 megapixels.
+          {totalImages} of {MAX_IMAGES} images used ({MAX_IMAGES - totalImages} left) · JPG, PNG, WebP or GIF · up to{" "}
+          {MAX_IMAGE_MB}MB per image. No animation; up to 20 megapixels.
         </p>
+        {uploadProgress && (
+          <div className="mt-2">
+            <div className="h-1.5 w-full rounded bg-border overflow-hidden">
+              <div
+                className="h-full bg-primary transition-all"
+                style={{
+                  width: `${Math.min(100, Math.round((uploadProgress.loaded / uploadProgress.total) * 100))}%`,
+                }}
+              />
+            </div>
+            <p className="text-xs text-muted mt-1">
+              Uploading {(uploadProgress.loaded / 1024 / 1024).toFixed(1)} of{" "}
+              {(uploadProgress.total / 1024 / 1024).toFixed(1)} MB (
+              {Math.min(100, Math.round((uploadProgress.loaded / uploadProgress.total) * 100))}%)
+            </p>
+          </div>
+        )}
       </div>
 
       <ProductVariantsEditor editor={variantEditor} category={category} imageChoices={imageChoices} />
@@ -421,7 +449,7 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
         disabled={isSubmitting}
         className="bg-primary text-primary-foreground rounded px-3 py-2 font-normal hover:bg-primary-hover disabled:opacity-50 mt-2"
       >
-        {isSubmitting ? "Saving..." : editingProduct ? "Save changes" : "Add product"}
+        {isSubmitting ? (uploadProgress ? "Uploading..." : "Saving...") : editingProduct ? "Save changes" : "Add product"}
       </button>
     </form>
   );

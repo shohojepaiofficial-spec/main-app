@@ -13,7 +13,7 @@ import {
 import { getProductReviews, submitReview, deleteReview } from "../controllers/reviewController";
 import { protect, authorize } from "../middleware/auth";
 import { auditTrail } from "../middleware/auditTrail";
-import { upload } from "../utils/upload";
+import { upload, MAX_UPLOAD_FILES } from "../utils/upload";
 import { adminUploadLimiter, reviewLimiter } from "../middleware/rateLimit";
 
 const router = Router();
@@ -29,8 +29,8 @@ router.get("/:id/reviews", getProductReviews);
 router.get("/:id/stock-history", protect, canManageProducts, getStockHistory);
 router.post("/:id/reviews", protect, reviewLimiter, submitReview);
 router.delete("/:id/reviews/:reviewId", protect, canManageReviews, auditTrail({ entityType: "review", action: "deleted", target: { from: "param", param: "reviewId" } }), deleteReview);
-router.post("/", protect, canManageProducts, adminUploadLimiter, upload.array("images", 5), createProduct);
-router.put("/:id", protect, canManageProducts, adminUploadLimiter, upload.array("images", 5), updateProduct);
+router.post("/", protect, canManageProducts, adminUploadLimiter, upload.array("images", MAX_UPLOAD_FILES), createProduct);
+router.put("/:id", protect, canManageProducts, adminUploadLimiter, upload.array("images", MAX_UPLOAD_FILES), updateProduct);
 router.delete("/:id", protect, canManageProducts, deleteProduct);
 
 export default router;

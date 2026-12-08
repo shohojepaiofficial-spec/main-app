@@ -103,7 +103,16 @@ export interface ProductInput {
   newImages: File[];
 }
 
-export const createProduct = async (input: ProductInput): Promise<Product> => {
+// Reports bytes sent so far for the whole multipart request (every field
+// plus every image combined) — axios/XHR has no per-file breakdown once
+// everything is bundled into one FormData, so callers show this as overall
+// upload progress rather than a per-image one.
+export type UploadProgressHandler = (loadedBytes: number, totalBytes: number) => void;
+
+export const createProduct = async (
+  input: ProductInput,
+  onUploadProgress?: UploadProgressHandler
+): Promise<Product> => {
   const formData = new FormData();
   formData.append("name", input.name);
   formData.append("description", input.description);
@@ -120,13 +129,18 @@ export const createProduct = async (input: ProductInput): Promise<Product> => {
   formData.append("preorder", JSON.stringify(input.preorder));
   input.newImages.forEach((file) => formData.append("images", file));
 
-  const { data } = await api.post<Product>("/products", formData);
+  const { data } = await api.post<Product>("/products", formData, {
+    onUploadProgress: onUploadProgress
+      ? (e) => onUploadProgress(e.loaded, e.total ?? e.loaded)
+      : undefined,
+  });
   return data;
 };
 
 export const updateProduct = async (
   id: string,
-  input: ProductInput & { existingImages: string[] }
+  input: ProductInput & { existingImages: string[] },
+  onUploadProgress?: UploadProgressHandler
 ): Promise<Product> => {
   const formData = new FormData();
   formData.append("name", input.name);
@@ -145,7 +159,11 @@ export const updateProduct = async (
   formData.append("existingImages", JSON.stringify(input.existingImages));
   input.newImages.forEach((file) => formData.append("images", file));
 
-  const { data } = await api.put<Product>(`/products/${id}`, formData);
+  const { data } = await api.put<Product>(`/products/${id}`, formData, {
+    onUploadProgress: onUploadProgress
+      ? (e) => onUploadProgress(e.loaded, e.total ?? e.loaded)
+      : undefined,
+  });
   return data;
 };
 

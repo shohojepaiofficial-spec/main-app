@@ -132,6 +132,7 @@ Dates point to the matching entries in [PROGRESS.md](PROGRESS.md).
 - Site-wide OG image now uses the live hero banner photo as backdrop; product OG cards show the English half of the product name only (Satori can't shape Bangla conjuncts correctly) (12-08).
 - Fixed static pages (privacy, terms, shipping, contact, categories, store-locations, /shop listing) sharing the homepage's og:title/description/image on Facebook: their `openGraph` metadata was missing (or missing `url`), so Next inherited the root layout's `openGraph.url: SITE_URL` wholesale instead of merging just the missing field (12-08).
 - Replaced the default sitewide OG image's request-time generation (next/og fetching `/banners` live, which was silently failing in production and always falling back to a plain gradient card) with a static `public/og-image.png`, hand-composited from the real hero banner illustration + brand copy via `scripts/build-og-image.mjs` (sharp). Product pages keep their dynamic, photo-driven OG image (12-08).
+- Raised the per-upload image cap (product form, ads, store locations — they share one constant) from 5 to 10, both frontend (`MAX_IMAGE_FILES`) and backend (`MAX_UPLOAD_FILES`); added a real-time upload-progress bar (MB uploaded / total, %) and an "X of 10 images used" count to the product form, since a multi-image save with no feedback looked stuck (12-08).
 - Search Console + Bing verified, sitemap "Success" (09-23).
 - GTM `GTM-K7HP3TNT` + Meta Pixel, PageView on in-site navigation verified live (09-22, 10-05).
 
