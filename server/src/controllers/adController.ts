@@ -330,7 +330,11 @@ export const publishAd = async (req: AuthRequest, res: Response) => {
         } else {
           if (!isInstagramConfigured()) throw { notConnected: true };
           if (imageUrls.length === 0) throw new Error("Instagram posts require an image");
-          externalPostId = await postToInstagram(ad.caption, imageUrls, ad.link);
+          // No `ad.link` here on purpose — Instagram feed posts can't render a
+          // clickable link at all, so appending one just clutters the caption
+          // with a dead URL. Direct traffic via the bio link or a Story link
+          // sticker instead (see the note next to the link field in the admin UI).
+          externalPostId = await postToInstagram(ad.caption, imageUrls);
         }
         status = "posted";
       } catch (err) {

@@ -94,10 +94,10 @@ export async function postToFacebook(caption: string, imageUrls: string[] = [], 
 // no text-only Instagram post. Each `imageUrls` entry must be a publicly
 // reachable https URL (Meta's servers fetch it directly) — see
 // SERVER_PUBLIC_URL in server/.env.example; a localhost URL won't work here.
-// Instagram captions have no clickable-link field at all (unlike Facebook's
-// `/feed`), so — same as the photo case above — the only way a link shows up
-// is as plain text appended to the caption; it won't be tappable, which is a
-// platform limitation, not something this code can work around.
+// Instagram feed posts have no clickable-link field at all (unlike
+// Facebook's `/feed`) — a link pasted into the caption just renders as dead
+// text, so callers shouldn't pass one here; direct traffic via the account's
+// bio link or a Story link sticker instead (see the note in AdminAdFormModal).
 //
 // 2+ images (up to Instagram's own cap of 10) become a carousel: each image
 // is first created as a child container (`is_carousel_item: true`, no
@@ -105,11 +105,9 @@ export async function postToFacebook(caption: string, imageUrls: string[] = [], 
 // lists them as `children` and carries the real caption, then that's
 // published — same two-step shape as a single image, just with an extra
 // container layer.
-export async function postToInstagram(caption: string, imageUrls: string[], link?: string): Promise<string> {
+export async function postToInstagram(caption: string, imageUrls: string[]): Promise<string> {
   const igUserId = process.env.INSTAGRAM_BUSINESS_ACCOUNT_ID as string;
   const accessToken = process.env.FACEBOOK_PAGE_ACCESS_TOKEN as string;
-
-  const fullCaption = link ? `${caption}\n\n${link}` : caption;
 
   let creationId: string;
   if (imageUrls.length > 1) {
@@ -125,14 +123,14 @@ export async function postToInstagram(caption: string, imageUrls: string[], link
     const container = await graphPost(`${igUserId}/media`, {
       media_type: "CAROUSEL",
       children: children.map((c) => c.id).join(","),
-      caption: fullCaption,
+      caption,
       access_token: accessToken,
     });
     creationId = container.id;
   } else {
     const container = await graphPost(`${igUserId}/media`, {
       image_url: imageUrls[0],
-      caption: fullCaption,
+      caption,
       access_token: accessToken,
     });
     creationId = container.id;

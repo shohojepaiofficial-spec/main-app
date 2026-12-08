@@ -388,6 +388,12 @@ function AdForm({ initialProduct, editAd, onClose, onCreated, onUpdated }: AdFor
             onChange={(e) => setLink(e.target.value)}
             className="mt-1 w-full rounded border border-border bg-background px-3 py-2 text-sm"
           />
+          {platforms.includes("instagram") && link.trim() && (
+            <p className="mt-1 text-xs text-amber-600">
+              Instagram doesn&apos;t allow clickable links in feed posts — this link is used for Facebook only. For
+              Instagram, update your bio link to point here instead, or add it as a Story with a link sticker.
+            </p>
+          )}
         </div>
 
         <div>
