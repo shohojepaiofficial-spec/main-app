@@ -72,9 +72,14 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     : undefined;
 
   const photo = product.images[0] ? toOgCompatibleImageUrl(toUploadUrl(product.images[0])) : undefined;
+  // product.name is always "<Bangla name> | <English name>". Satori has no
+  // Bangla script shaping (it draws glyphs in raw Unicode order, so
+  // pre-base vowel signs render in the wrong place — e.g. "একাডেমিক" comes
+  // out "একাডেমকি") — so this image only ever shows the English half.
+  const englishName = product.name.split("|").pop()?.trim() || product.name;
   // Long product names would otherwise overflow a fixed-height card — Satori
   // has no line-clamp support, so this is a plain, generous character cap.
-  const title = product.name.length > 70 ? `${product.name.slice(0, 67)}...` : product.name;
+  const title = englishName.length > 70 ? `${englishName.slice(0, 67)}...` : englishName;
 
   return new ImageResponse(
     (

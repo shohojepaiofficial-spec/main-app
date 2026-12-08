@@ -2141,3 +2141,25 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   product OG image URL returned 502 before the fix; confirmed Cloudinary
   returns 200 `image/jpeg` for the same asset at the `.jpg` URL the fix
   produces. Left: deploy and re-check the live OG image URL returns 200.
+
+## 2026-12-08 (2)
+- Two more OG image fixes reported after the first one shipped: the default
+  (non-product) OG image looked generic/flat, and product OG cards showed
+  garbled Bangla text (e.g. "একাডেমকি" instead of "একাডেমিক").
+- Bangla garbling is a Satori (next/og's renderer) limitation, not a missing
+  font: Satori draws glyphs in raw Unicode order with no complex-script
+  shaping, so Bangla's pre-base vowel signs render in the wrong position no
+  matter what font is loaded. Confirmed no Bangla font file exists anywhere
+  in the repo either. Decision (user's call): drop Bangla from the
+  generated image rather than chase an unfixable rendering bug — product
+  names are always stored as "<Bangla> | <English>"
+  (`frontend/src/app/(public)/shop/[id]/opengraph-image.tsx`), so the OG
+  title now takes the segment after `|` and shows English only. The normal
+  product page/title/meta text is untouched — this only affects the
+  generated share-card image.
+- Default `frontend/src/app/opengraph-image.tsx` now fetches the live
+  homepage hero banner via `getPublicBanners()` and uses its photo as a
+  full-bleed background (dark gradient overlay + logo/site name on top),
+  falling back to the old plain gradient card if there's no active banner.
+- Checks: `tsc --noEmit` clean. Left: deploy and visually confirm both the
+  default and product OG cards in Meta's Sharing Debugger.
