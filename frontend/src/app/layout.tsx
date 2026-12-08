@@ -43,14 +43,19 @@ export const metadata: Metadata = {
     title: `${SITE_NAME} — Shop Quality Products Online`,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
-    // No `images` here — app/opengraph-image.tsx (the file-convention route)
-    // generates the default branded image for any page that doesn't set its
-    // own; the shop product page generates its own photo-driven one instead.
+    // Static file (public/og-image.png, built by scripts/build-og-image.mjs)
+    // instead of a request-time generated one — the old one depended on a
+    // live /banners fetch that silently failed in production (fell back to
+    // a plain gradient card with no explanation). Any page that wants its
+    // own image (the shop product page) still sets its own via a
+    // file-convention opengraph-image.tsx, which overrides this default.
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: `${SITE_NAME} — Shop Quality Products Online`,
     description: SITE_DESCRIPTION,
+    images: ["/og-image.png"],
   },
   robots: {
     index: true,

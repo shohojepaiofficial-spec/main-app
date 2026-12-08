@@ -2187,3 +2187,30 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
 - Checks: `tsc --noEmit` clean. Left: deploy, then re-scrape each fixed
   page in Meta's Sharing Debugger to confirm its own title/description/
   image shows (and bust the cached homepage-card scrape).
+
+## 2026-12-08 (4)
+- The default OG image was still not showing the hero banner photo even
+  after a Railway redeploy — confirmed by re-fetching the live
+  `opengraph-image` URL and getting back byte-identical PNG to before.
+  Root cause left undiagnosed (likely `getPublicBanners()`'s server-side
+  `api.get("/banners")` failing against Railway's internal network from
+  within the OG image's render path and failing soft to `[]`) because the
+  user opted to drop the runtime dependency entirely instead of debugging
+  it further.
+- Replaced `frontend/src/app/opengraph-image.tsx` (deleted) with a static
+  `frontend/public/og-image.png`, referenced directly from
+  `app/layout.tsx`'s `openGraph.images`/`twitter.images`. Built by a new
+  one-off script, `frontend/scripts/build-og-image.mjs` (sharp), which
+  composites the real hero-banner illustration (committed to
+  `frontend/scripts/og-source/hero-banner.jpg` — it's slide 1 of the live
+  `/banners` API response, so it already matches the site) with a bottom
+  gradient, the logo, and real site copy. First draft used the banner's own
+  tagline + "Thousands of products" — user called that out as untrue given
+  actual catalog size, swapped for `SITE_DESCRIPTION`-derived copy instead.
+  This is a one-off build step, not run automatically — rerun the script
+  and commit the new PNG if the banner photo or copy changes.
+  Product pages are unaffected — `shop/[id]/opengraph-image.tsx` still
+  generates its own photo-driven image per product, unchanged.
+- Checks: `tsc --noEmit` clean. Left: deploy and confirm the homepage/
+  static-page OG image now shows the illustration in Meta's Sharing
+  Debugger.

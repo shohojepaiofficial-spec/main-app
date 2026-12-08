@@ -1,8 +1,8 @@
 import { SITE_URL } from "@/lib/seo";
 
-// Shared across every next/og ImageResponse route (opengraph-image.tsx
-// files) so the generated social-preview images read as one brand system
-// instead of each route picking its own colors.
+// Shared by the product page's opengraph-image.tsx (next/og ImageResponse)
+// so its generated social-preview image matches the static default one in
+// public/og-image.png (built by scripts/build-og-image.mjs).
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
 
