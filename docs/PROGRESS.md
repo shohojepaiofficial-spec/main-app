@@ -2240,3 +2240,26 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
 - Checks: `tsc --noEmit` clean on both frontend and server. Left: deploy and
   manually verify a 6-10 image product save shows the progress bar and
   succeeds.
+
+## 2026-12-08 (6)
+- Fixed hero banner carousel controls being nearly invisible (reported with
+  a screenshot: the "next" arrow read as a faint gray smudge, "prev" wasn't
+  noticeable at all, same on mobile). Root cause in
+  `frontend/src/views/HeroSlider.tsx`: the prev/next buttons were a
+  translucent `bg-black/45` circle with a white icon, and the slide-position
+  dots were plain `bg-white/50`/`bg-white` — both assume a dark backdrop,
+  but they sit over the slide's photo panel (right 44% on desktop, full
+  background on mobile), which is often light (the cartoon illustration
+  banner, for instance). A translucent dark circle over a light photo reads
+  as flat gray; white dots over it nearly disappear.
+- Fix: both the prev/next buttons and the dots' backing pill now use a
+  fully opaque ink background (`#12141a` solid, not alpha-blended) plus
+  their own drop shadow, so they stay legible regardless of what photo is
+  behind them. (Caught mid-edit: the first pass tried a `hover:bg-white/15`
+  class to lighten on hover, which can't win against an inline `style`
+  background on the same property — switched to `hover:brightness-125`,
+  which doesn't conflict.)
+- Checks: `tsc --noEmit` clean. Could not visually verify in a real browser
+  this session (Chrome extension wasn't connected) — left: confirm directly
+  on the live site after deploy that both controls are clearly visible on
+  desktop and mobile, over both banner slides' photos.

@@ -235,23 +235,37 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         {slides.length > 1 && (
           <>
             <div className="absolute top-4 right-4 z-40 flex gap-2 sm:top-auto sm:right-[6%] sm:bottom-[9%] sm:gap-2.5">
+              {/* Solid ink, not a translucent black overlay — these sit over
+                  the photo panel, which is often light (illustrations,
+                  product shots), so a translucent circle washed out to
+                  near-invisible gray-on-light there. A fully opaque
+                  background plus its own shadow stays legible against any
+                  photo. */}
               <button
                 onClick={prev}
                 aria-label="Previous slide"
-                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/30 bg-black/45 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/20 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                style={{ background: INK }}
               >
                 <ChevronLeft size={14} strokeWidth={2.4} />
               </button>
               <button
                 onClick={next}
                 aria-label="Next slide"
-                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/30 bg-black/45 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/20 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                style={{ background: INK }}
               >
                 <ChevronRight size={14} strokeWidth={2.4} />
               </button>
             </div>
 
-            <div className="absolute top-16 right-4 z-40 flex items-center sm:top-auto sm:right-[5%] sm:bottom-[5%] sm:left-auto">
+            {/* Same reasoning as the prev/next buttons: these sit over the
+                photo panel, so an own solid-ink backing pill keeps the dots
+                readable even when the underlying photo is light. */}
+            <div
+              className="absolute top-16 right-4 z-40 flex items-center gap-0.5 rounded-full px-2 py-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.35)] sm:top-auto sm:right-[5%] sm:bottom-[5%] sm:left-auto"
+              style={{ background: "rgba(18,20,26,0.55)" }}
+            >
               {slides.map((s, dotIndex) => (
                 <button
                   key={s.id}
