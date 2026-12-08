@@ -2263,3 +2263,27 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   this session (Chrome extension wasn't connected) — left: confirm directly
   on the live site after deploy that both controls are clearly visible on
   desktop and mobile, over both banner slides' photos.
+
+## 2026-12-08 (7)
+- User spotted a second issue after the contrast fix deployed: the prev/
+  next arrows and the dot indicators were now both individually visible,
+  but overlapped each other (confirmed via Claude-in-Chrome screenshot on
+  the live site — the dot pill sat directly behind/under the two arrow
+  buttons). Cause: they were two separately absolute-positioned blocks
+  (`sm:bottom-[9%]` for the arrows, `sm:bottom-[5%]` for the dots) tuned to
+  look right in isolation, but close enough that the dot pill's height put
+  it right under the buttons.
+- Fix: merged both into one positioned flex group in
+  `frontend/src/views/HeroSlider.tsx` — a single `absolute` container
+  (`flex-col items-end` on mobile, `sm:flex-row sm:items-center` on
+  desktop) holding the arrow-button pair and the dot pill as siblings with
+  an explicit `gap`, so they lay out relative to each other and can't
+  collide regardless of viewport size.
+- Checks: `tsc --noEmit` clean. Verified visually this time — ran the dev
+  server against the live backend and screenshotted both banner slides via
+  Claude-in-Chrome at desktop width: arrows and dots now sit side by side
+  with clean separation, both legible. Could not get a true mobile-width
+  screenshot in this session (the browser automation's resize didn't
+  change the captured viewport), but the fix removes the two-independent-
+  absolutes setup that caused the collision in the first place, so the
+  mobile stacked layout can't overlap by construction either.

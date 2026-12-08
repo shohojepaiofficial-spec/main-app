@@ -233,8 +233,14 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         })}
 
         {slides.length > 1 && (
-          <>
-            <div className="absolute top-4 right-4 z-40 flex gap-2 sm:top-auto sm:right-[6%] sm:bottom-[9%] sm:gap-2.5">
+          // One positioned group for both the arrows and the dots — they
+          // used to be two independent absolute-positioned blocks (arrows at
+          // bottom-9%, dots at bottom-5%) that looked fine in isolation but
+          // actually overlapped each other at render time. A single flex
+          // row/column lays them out relative to each other instead, so they
+          // can't collide.
+          <div className="absolute top-4 right-4 z-40 flex flex-col items-end gap-2 sm:top-auto sm:right-[5%] sm:bottom-[6%] sm:flex-row sm:items-center sm:gap-3">
+            <div className="flex gap-2 sm:gap-2.5">
               {/* Solid ink, not a translucent black overlay — these sit over
                   the photo panel, which is often light (illustrations,
                   product shots), so a translucent circle washed out to
@@ -259,11 +265,11 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               </button>
             </div>
 
-            {/* Same reasoning as the prev/next buttons: these sit over the
-                photo panel, so an own solid-ink backing pill keeps the dots
+            {/* Same reasoning as the prev/next buttons: sits over the photo
+                panel, so its own solid-ink backing pill keeps the dots
                 readable even when the underlying photo is light. */}
             <div
-              className="absolute top-16 right-4 z-40 flex items-center gap-0.5 rounded-full px-2 py-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.35)] sm:top-auto sm:right-[5%] sm:bottom-[5%] sm:left-auto"
+              className="flex items-center gap-0.5 rounded-full px-2 py-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.35)]"
               style={{ background: "rgba(18,20,26,0.55)" }}
             >
               {slides.map((s, dotIndex) => (
@@ -281,7 +287,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                 </button>
               ))}
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>
