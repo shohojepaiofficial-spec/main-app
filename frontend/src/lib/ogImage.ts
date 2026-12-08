@@ -18,7 +18,23 @@ export const OG_CONTENT_TYPE = "image/jpeg";
 export async function toJpegResponse(imageResponse: ImageResponse): Promise<Response> {
   const png = Buffer.from(await imageResponse.arrayBuffer());
   const jpeg = await sharp(png).jpeg({ quality: 82 }).toBuffer();
-  return new Response(jpeg, { headers: { "content-type": OG_CONTENT_TYPE } });
+  return new Response(jpeg, {
+    headers: {
+      "content-type": OG_CONTENT_TYPE,
+      // Without an explicit Content-Length, Next/the proxy in front of it
+      // sent this as chunked transfer-encoding with no Cache-Control at
+      // all — unlike the static default image (which has both, plus an
+      // ETag, from being served as a plain file). Link-preview crawlers
+      // (WhatsApp's especially) are far stricter about fetch time and
+      // response shape than a browser or Facebook's own Sharing Debugger;
+      // a known length lets them decide upfront whether to even download
+      // it, and caching means the 2nd+ crawler hit doesn't re-run the DB
+      // fetch + Satori render + JPEG encode from scratch within whatever
+      // short timeout that crawler enforces.
+      "content-length": String(jpeg.length),
+      "cache-control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+    },
+  });
 }
 
 export const OG_INK = "#12141a";

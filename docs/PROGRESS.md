@@ -2316,3 +2316,29 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   the rendered image is unchanged. Left: deploy and confirm the image now
   shows up when sharing a product link in WhatsApp specifically (not just
   Meta's debugger).
+
+## 2026-12-08 (9)
+- User reported the default/static OG image now loads fine in WhatsApp, but
+  product (dynamic) OG images still don't load in WhatsApp, and definitely
+  not in Messenger. Compared response headers between the two:
+  - Static `og-image.jpg`: `Content-Length`, `Accept-Ranges`,
+    `Cache-Control: public, max-age=14400`, `ETag` — everything a crawler
+    needs to confidently and quickly fetch it.
+  - Dynamic product image (`toJpegResponse()`'s plain `new Response(jpeg,
+    {...})`): none of those. No `Content-Length` (served chunked), no
+    `Cache-Control` at all — every single fetch, including repeat crawler
+    hits, re-ran the full DB fetch + Satori render + sharp JPEG encode from
+    scratch.
+  WhatsApp's (and especially Messenger's) link-preview crawlers are known
+  to be far stricter about fetch time and response shape than a browser or
+  Facebook's own Sharing Debugger — a missing length plus zero caching is a
+  plausible explanation for crawlers timing out or refusing to fetch it.
+- Fix: `toJpegResponse()` in `frontend/src/lib/ogImage.ts` now sets
+  `content-length` explicitly (from the encoded buffer's length) and
+  `cache-control: public, max-age=3600, s-maxage=86400,
+  stale-while-revalidate=86400`.
+- Checks: `tsc --noEmit` clean. Verified locally — fetched the real product
+  OG image URL and confirmed both headers are now present
+  (`content-length: 82681`, the cache-control string above). Left: deploy
+  and confirm a product link now previews correctly in both WhatsApp and
+  Messenger, not just the homepage.
