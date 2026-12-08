@@ -1,7 +1,12 @@
-// One-off generator for the static sitewide OG image (public/og-image.png).
+// One-off generator for the static sitewide OG image (public/og-image.jpg).
 // Not run at request time or build time — re-run manually with
 // `node scripts/build-og-image.mjs` whenever the hero banner photo or
-// brand copy changes, then commit the resulting PNG.
+// brand copy changes, then commit the resulting JPEG.
+// JPEG, not PNG: a photo-heavy PNG from this came out at 400KB+, and
+// WhatsApp's link-preview crawler silently drops the image (title/
+// description still show) once it gets much past a few hundred KB, even
+// though Facebook's own Sharing Debugger doesn't mind. JPEG gets the same
+// photo under 150KB with no visible quality loss.
 import sharp from "sharp";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -50,10 +55,10 @@ async function main() {
   const logoComposite = { input: logo, left: 50, top: 59 };
   const overlayComposite = { input: overlaySvg, left: 0, top: 0 };
 
-  const outPath = path.join(__dirname, "..", "public", "og-image.png");
+  const outPath = path.join(__dirname, "..", "public", "og-image.jpg");
   await sharp(background)
     .composite([overlayComposite, logoComposite])
-    .png()
+    .jpeg({ quality: 82 })
     .toFile(outPath);
 
   console.log("Wrote", outPath);

@@ -2287,3 +2287,32 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   change the captured viewport), but the fix removes the two-independent-
   absolutes setup that caused the collision in the first place, so the
   mobile stacked layout can't overlap by construction either.
+
+## 2026-12-08 (8)
+- User reported OG images working in Meta's Sharing Debugger but not
+  appearing when actually sharing a product link in WhatsApp (screenshot:
+  title/description showed, no image box). Checked file sizes: product OG
+  image was 825KB, default site OG image was 404KB — both PNG. Facebook's
+  own debugger doesn't enforce a strict size limit, but WhatsApp's
+  link-preview crawler is known to silently drop the image (keeping
+  title/description) once a preview image gets much past a few hundred KB,
+  which explains the exact symptom reported.
+- Fix: both OG images now serve as JPEG instead of PNG (lossless PNG is a
+  poor fit for photo-heavy content anyway). Added `toJpegResponse()` in
+  `frontend/src/lib/ogImage.ts`, which takes next/og's `ImageResponse`,
+  reads it back as a buffer, and re-encodes via sharp at quality 82; wired
+  into both branches (`fallbackImage` and the main render) of
+  `shop/[id]/opengraph-image.tsx`. `OG_CONTENT_TYPE` changed from
+  `image/png` to `image/jpeg`. `scripts/build-og-image.mjs` now outputs
+  `public/og-image.jpg` (was `.png`) the same way, and `layout.tsx`'s
+  `openGraph.images`/`twitter.images` point at the new filename.
+- Result: product OG image 825KB → 82.6KB; default OG image 404KB → 55KB.
+  No visible quality loss on either (verified by rendering both locally and
+  reading the output images directly).
+- Checks: `tsc --noEmit` clean. Verified locally — ran the dev server
+  against the live backend, fetched the real product OG image URL (the
+  hashed `opengraph-image-<id>?<hash>` path Next generates), confirmed
+  `content-type: image/jpeg` and the new file size, and visually confirmed
+  the rendered image is unchanged. Left: deploy and confirm the image now
+  shows up when sharing a product link in WhatsApp specifically (not just
+  Meta's debugger).

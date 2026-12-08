@@ -43,19 +43,22 @@ export const metadata: Metadata = {
     title: `${SITE_NAME} — Shop Quality Products Online`,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
-    // Static file (public/og-image.png, built by scripts/build-og-image.mjs)
+    // Static file (public/og-image.jpg, built by scripts/build-og-image.mjs)
     // instead of a request-time generated one — the old one depended on a
     // live /banners fetch that silently failed in production (fell back to
-    // a plain gradient card with no explanation). Any page that wants its
-    // own image (the shop product page) still sets its own via a
+    // a plain gradient card with no explanation). JPEG, not PNG: a PNG this
+    // size (400KB+) gets dropped from WhatsApp's link preview (Meta's own
+    // Sharing Debugger doesn't mind, but WhatsApp's crawler is much
+    // stricter) — JPEG keeps the same photo under 150KB. Any page that
+    // wants its own image (the shop product page) still sets its own via a
     // file-convention opengraph-image.tsx, which overrides this default.
-    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+    images: [{ url: "/og-image.jpg", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: `${SITE_NAME} — Shop Quality Products Online`,
     description: SITE_DESCRIPTION,
-    images: ["/og-image.png"],
+    images: ["/og-image.jpg"],
   },
   robots: {
     index: true,

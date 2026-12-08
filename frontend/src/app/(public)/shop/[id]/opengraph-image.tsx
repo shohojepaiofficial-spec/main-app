@@ -4,7 +4,7 @@ import { getActivePromoCodes } from "@/services/promoService";
 import { pickProductPromo } from "@/lib/promo";
 import { toUploadUrl } from "@/lib/api";
 import { SITE_NAME } from "@/lib/seo";
-import { OG_SIZE, OG_CONTENT_TYPE, OG_INK, OG_CREAM, OG_MUTED, OG_PRIMARY, OG_LOGO_URL, toOgCompatibleImageUrl } from "@/lib/ogImage";
+import { OG_SIZE, OG_CONTENT_TYPE, OG_INK, OG_CREAM, OG_MUTED, OG_PRIMARY, OG_LOGO_URL, toOgCompatibleImageUrl, toJpegResponse } from "@/lib/ogImage";
 
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
@@ -19,7 +19,7 @@ export const contentType = OG_CONTENT_TYPE;
 const ogPrice = (amount: number) => `Tk ${Math.round(amount)}`;
 
 function fallbackImage(alt: string) {
-  return new ImageResponse(
+  return toJpegResponse(new ImageResponse(
     (
       <div
         style={{
@@ -50,7 +50,7 @@ function fallbackImage(alt: string) {
       </div>
     ),
     size
-  );
+  ));
 }
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
@@ -81,7 +81,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   // has no line-clamp support, so this is a plain, generous character cap.
   const title = englishName.length > 70 ? `${englishName.slice(0, 67)}...` : englishName;
 
-  return new ImageResponse(
+  return toJpegResponse(new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: OG_INK }}>
         <div
@@ -178,5 +178,5 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       </div>
     ),
     size
-  );
+  ));
 }

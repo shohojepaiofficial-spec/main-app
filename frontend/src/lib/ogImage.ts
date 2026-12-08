@@ -1,10 +1,25 @@
+import type { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { SITE_URL } from "@/lib/seo";
 
 // Shared by the product page's opengraph-image.tsx (next/og ImageResponse)
 // so its generated social-preview image matches the static default one in
-// public/og-image.png (built by scripts/build-og-image.mjs).
+// public/og-image.jpg (built by scripts/build-og-image.mjs).
 export const OG_SIZE = { width: 1200, height: 630 };
-export const OG_CONTENT_TYPE = "image/png";
+export const OG_CONTENT_TYPE = "image/jpeg";
+
+// next/og's ImageResponse always rasterizes to PNG, which is lossless and
+// huge for a photo-heavy card (the product OG image was 800KB+). Facebook's
+// own Sharing Debugger doesn't care, but WhatsApp silently drops the image
+// from its link preview — title/description still show — once a preview
+// image gets much past a few hundred KB. Re-encoding as a JPEG cuts a
+// photo-heavy 1200x630 card down to well under 150KB with no visible
+// quality loss.
+export async function toJpegResponse(imageResponse: ImageResponse): Promise<Response> {
+  const png = Buffer.from(await imageResponse.arrayBuffer());
+  const jpeg = await sharp(png).jpeg({ quality: 82 }).toBuffer();
+  return new Response(jpeg, { headers: { "content-type": OG_CONTENT_TYPE } });
+}
 
 export const OG_INK = "#12141a";
 export const OG_CREAM = "#f7f3ee";
