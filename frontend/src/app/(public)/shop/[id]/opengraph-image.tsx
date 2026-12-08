@@ -4,7 +4,7 @@ import { getActivePromoCodes } from "@/services/promoService";
 import { pickProductPromo } from "@/lib/promo";
 import { toUploadUrl } from "@/lib/api";
 import { SITE_NAME } from "@/lib/seo";
-import { OG_SIZE, OG_CONTENT_TYPE, OG_INK, OG_CREAM, OG_MUTED, OG_PRIMARY, OG_LOGO_URL } from "@/lib/ogImage";
+import { OG_SIZE, OG_CONTENT_TYPE, OG_INK, OG_CREAM, OG_MUTED, OG_PRIMARY, OG_LOGO_URL, toOgCompatibleImageUrl } from "@/lib/ogImage";
 
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
@@ -71,7 +71,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       : `${ogPrice(promo.value)} OFF`
     : undefined;
 
-  const photo = product.images[0] ? toUploadUrl(product.images[0]) : undefined;
+  const photo = product.images[0] ? toOgCompatibleImageUrl(toUploadUrl(product.images[0])) : undefined;
   // Long product names would otherwise overflow a fixed-height card — Satori
   // has no line-clamp support, so this is a plain, generous character cap.
   const title = product.name.length > 70 ? `${product.name.slice(0, 67)}...` : product.name;

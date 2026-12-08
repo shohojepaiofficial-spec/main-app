@@ -128,6 +128,7 @@ Dates point to the matching entries in [PROGRESS.md](PROGRESS.md).
 
 **SEO & tracking**
 - Default OG image, per-page OG/Twitter cards, Organization/WebSite JSON-LD (09-22, 09-23).
+- Branded dynamic OG images (sitewide + per-product) via next/og; fixed product OG route 502ing because Satori can't decode the Cloudinary .webp product photos (12-08).
 - Search Console + Bing verified, sitemap "Success" (09-23).
 - GTM `GTM-K7HP3TNT` + Meta Pixel, PageView on in-site navigation verified live (09-22, 10-05).
 

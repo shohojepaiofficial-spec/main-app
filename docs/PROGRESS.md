@@ -2124,3 +2124,20 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   a real phone and the topbar stays put while scrolling; sign up for a real
   FraudBD account and set `FRAUDBD_API_KEY` (and `FRAUDBD_BASE_URL` if they
   give a different one) to actually restore the fraud-check feature.
+
+## 2026-12-08
+- Fixed per-product OG images (preview missing when sharing product links —
+  only link text showed up): the product `opengraph-image.tsx` route was
+  throwing server-side and returning 502, because product photos come from
+  Cloudinary as `.webp` and next/og's renderer (Satori) can only decode
+  PNG/JPEG. The sitewide/root OG image (added earlier the same day in
+  `a5365cf`/`114f0fc`) only ever drew the PNG logo, so it never hit this.
+  Added `toOgCompatibleImageUrl` in `frontend/src/lib/ogImage.ts`, which
+  rewrites a Cloudinary URL's `.webp` extension to `.jpg` (Cloudinary serves
+  any stored asset in another format just by changing the URL extension);
+  wired into the product OG route only — other `<img>`/next-image usages of
+  product photos keep `.webp` since browsers decode it fine.
+- Checks: `tsc --noEmit` clean. Verified against production: the live
+  product OG image URL returned 502 before the fix; confirmed Cloudinary
+  returns 200 `image/jpeg` for the same asset at the `.jpg` URL the fix
+  produces. Left: deploy and re-check the live OG image URL returns 200.

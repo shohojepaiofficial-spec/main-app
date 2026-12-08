@@ -15,3 +15,10 @@ export const OG_PRIMARY = "#15914f";
 // no browser-style base URL to resolve a relative "/logo-icon-white.png"
 // against.
 export const OG_LOGO_URL = `${SITE_URL}/logo-icon-white.png`;
+
+// Satori can only decode PNG/JPEG (no WebP) — product photos are delivered
+// from Cloudinary as .webp for the storefront's <img>/next-image usage, so
+// an OG route must ask Cloudinary for a jpg instead or ImageResponse throws
+// and the whole route 500s, leaving link shares with no preview image.
+export const toOgCompatibleImageUrl = (url: string) =>
+  /^https:\/\/res\.cloudinary\.com\//.test(url) ? url.replace(/\.webp(\?.*)?$/, ".jpg$1") : url;
