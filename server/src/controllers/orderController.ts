@@ -1169,6 +1169,9 @@ export const removeCourierBooking = async (req: AuthRequest, res: Response) => {
   order.courierBookedAt = undefined;
   order.courierDeliveryFee = undefined;
   order.courierCheckedAt = undefined;
+  // Removing the booking here *is* the manual courier cancellation the flag
+  // was asking for.
+  order.courierCancellationNeeded = undefined;
   await order.save();
   res.json(await populatedOrder(order.id));
 };
@@ -1320,12 +1323,25 @@ export const bulkUpdateStatus = async (req: AuthRequest, res: Response) => {
 
   const orders = await Order.find({ _id: { $in: ids } });
   const actor = await staffActor(req);
+  // Each order gets its own transaction via transitionOrder, so one order's
+  // side effects (stock, promo, email) are never partial — but a plain loop
+  // with no per-order try/catch used to mean one illegal transition (e.g. an
+  // already-cancelled order mixed into a "mark shipped" batch) aborted the
+  // whole request after earlier orders in the batch had *already* committed,
+  // which the admin then saw reported as total failure with no indication
+  // some orders really did change. Collect per-order results instead, so a
+  // partial batch is reported as exactly that.
+  const failed: { id: string; message: string }[] = [];
   for (const order of orders) {
-    await transitionOrder(order.id, status as (typeof ORDER_STATUSES)[number], { actor });
+    try {
+      await transitionOrder(order.id, status as (typeof ORDER_STATUSES)[number], { actor });
+    } catch (err) {
+      failed.push({ id: order.id, message: (err as Error).message || "Failed to update" });
+    }
   }
 
   const updated = await Order.find({ _id: { $in: ids } })
     .populate("items.product", "name images deliveryFeeInsideCity deliveryFeeOutsideCity")
     .populate("user", "name email");
-  res.json(updated);
+  res.json({ updated, failed });
 };

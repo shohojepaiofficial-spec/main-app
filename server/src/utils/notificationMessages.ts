@@ -78,6 +78,18 @@ export function staffPaymentReviewNotification(orderId: string, reason: string):
   };
 }
 
+// Cancelling an order never touches the courier booking itself (cancelling
+// a real Pathao consignment is its own operation with its own failure
+// modes) — this just makes sure a human doesn't miss that one's still open.
+export function staffCourierCancelledNotification(orderId: string, consignmentId: string): NotificationInput {
+  return {
+    type: "staff_courier_cancelled",
+    title: `Cancel the courier booking for ${orderNumber(orderId)}`,
+    body: `This order was cancelled but still has an active Pathao consignment (${consignmentId}) — cancel it with the courier by hand.`,
+    link: "/admin/orders",
+  };
+}
+
 export function staffReturnRequestNotification(orderId: string, customerName?: string): NotificationInput {
   return {
     type: "staff_return_request",

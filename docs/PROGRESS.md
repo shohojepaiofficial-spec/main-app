@@ -2469,3 +2469,57 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   WORK-14) are still open but are all "needs live verification" gaps that
   predate today, not new bugs.
 - Checks: `tsc --noEmit` clean, full server suite (646 tests) passing.
+
+## 2026-12-08 (13)
+- User asked to audit the admin "Manage Orders" status sequence. Audit
+  (research agent) found the core transition engine (`transitionOrder` in
+  `server/src/utils/orderTransitions.ts`) already solid — idempotent,
+  race-safe via optimistic concurrency (`findOneAndUpdate` filtered on the
+  order's current status), and stock/promo/cart side effects correctly
+  scoped to exactly the cancel transition with no double-fire risk. But it
+  found three real gaps, all fixed:
+- **Strict stage sequence**: previously only backwards moves were blocked —
+  `pending` → `delivered` directly (skipping `paid`/`shipped`) was legal.
+  Asked whether that flexibility was intentional; decided no. Added a
+  `FORWARD_STEP` ladder (`orderTransitions.ts`) — every non-cancel
+  transition must now be exactly the next stage, checked before the
+  bKash-payment-verification gate so a skip attempt gets a clear "must go
+  through each stage in order" message instead of a misleading "payment
+  must be verified" one. Updated `orderTransitions.test.ts`'s one test that
+  relied on the old skip-allowed behavior (went pending straight to
+  shipped), and added a test for the new refusal.
+- **Courier booking left dangling on cancel**: cancelling an order with an
+  active Pathao consignment restored stock/promo but never touched the
+  courier booking (cancelling a real courier booking has its own failure
+  modes, intentionally left as a manual staff action). Asked whether to
+  auto-cancel or flag; decided flag. Added `Order.courierCancellationNeeded`
+  (boolean, set in `transitionOrder`'s cancel branch when
+  `current.courierConsignmentId` exists), a new staff notification type
+  (`staff_courier_cancelled`, `notificationMessages.ts`), and a visible
+  amber badge in both `AdminOrderDetailView.tsx` and `AdminOrdersView.tsx`.
+  Cleared by `removeCourierBooking` — actually cancelling the booking with
+  the courier is what resolves the flag.
+- **Bulk status update silent partial failure**: `bulkUpdateStatus` looped
+  over selected orders calling `transitionOrder` with no per-order
+  try/catch — if order N of a batch was in an illegal state for the target
+  status, orders before it were already committed (each in its own
+  transaction) but the whole request then rejected, and the admin saw a
+  single "Failed to update selected orders" toast with no indication some
+  really did change. Now collects `{ updated, failed }` per order
+  (`orderController.ts`) instead of throwing on the first failure;
+  `bulkUpdateOrderStatus` (frontend service) and `useAdminOrders.ts` updated
+  to match — reports "Updated X, but Y couldn't change: <reason>" and
+  leaves only the failed orders selected afterward instead of clearing
+  everything or showing a blanket failure.
+- Did not add an isolated unit test for `bulkUpdateStatus`'s HTTP layer —
+  `orderController.ts` pulls in bKash/Pathao/FraudBD integrations at import
+  time, disproportionate mocking effort for what's a thin per-order loop
+  wrapping the already-thoroughly-tested `transitionOrder`. Relying on that
+  existing coverage plus a manual click-test after deploy.
+- Checks: `tsc --noEmit` clean on both. Full suites: server 58 files / 647
+  tests passing; frontend 21/22 (the one failure is the same pre-existing,
+  unrelated `pageHelp.test.ts` gap noted in the last session). Left:
+  deploy, then manually verify (1) a skip-stage attempt is refused with the
+  new message, (2) cancelling an order with a courier booking shows the
+  badge and staff notification, and (3) a mixed-eligibility bulk selection
+  reports partial success correctly.

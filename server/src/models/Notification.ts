@@ -10,6 +10,7 @@ export const NOTIFICATION_TYPES = [
   "staff_new_order",
   "staff_payment_review",
   "staff_return_request",
+  "staff_courier_cancelled",
   "staff_low_stock",
   "staff_contact_message",
 ] as const;

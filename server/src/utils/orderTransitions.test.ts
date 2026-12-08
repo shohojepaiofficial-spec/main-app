@@ -78,11 +78,17 @@ describe("transactional order transitions", () => {
   });
   it("records each change in the status history and emails the customer once it has committed", async () => {
     const { Order } = await import("../models/Order");
+    await transitionOrder("order", "paid");
     await transitionOrder("order", "shipped");
-    const update = vi.mocked(Order.findOneAndUpdate).mock.calls[0][1] as { $push: { statusHistory: { status: string; at: Date } } };
+    const update = vi.mocked(Order.findOneAndUpdate).mock.calls[1][1] as { $push: { statusHistory: { status: string; at: Date } } };
     expect(update.$push.statusHistory.status).toBe("shipped");
     expect(update.$push.statusHistory.at).toBeInstanceOf(Date);
-    expect(notifyOrderStatus).toHaveBeenCalledExactlyOnceWith("order", "shipped", "pending");
+    expect(notifyOrderStatus).toHaveBeenCalledWith("order", "shipped", "paid");
+  });
+  it("refuses to skip a stage (pending straight to delivered, or paid straight to delivered)", async () => {
+    await expect(transitionOrder("order", "delivered")).rejects.toMatchObject({ status: 409 });
+    await transitionOrder("order", "paid");
+    await expect(transitionOrder("order", "delivered")).rejects.toMatchObject({ status: 409 });
   });
   it("sends no email when nothing changed, the change failed, or the caller asked for silence", async () => {
     Object.assign(state.order, { status: "shipped" });

@@ -6,7 +6,18 @@ import { orderStockMovements, recordStockMovements } from "./stockLedger";
 import { notifyOrderStatus } from "./orderStatusEmail";
 import { notifyStaff } from "./notify";
 import { releasePromoUse } from "./promoUsage";
-import { staffNewOrderNotification, staffPaymentReviewNotification } from "./notificationMessages";
+import { staffNewOrderNotification, staffPaymentReviewNotification, staffCourierCancelledNotification } from "./notificationMessages";
+
+// The only legal non-cancel path: each stage moves to exactly the next one,
+// no skipping (pending straight to delivered) and no going backwards.
+// "cancelled" isn't on this ladder — it's handled as its own case wherever
+// this is read.
+const FORWARD_STEP: Record<Exclude<IOrder["status"], "cancelled">, number> = {
+  pending: 0,
+  paid: 1,
+  shipped: 2,
+  delivered: 3,
+};
 
 export async function restoreInventory(order: Pick<IOrder, "_id" | "items">, session: ClientSession) {
   // Operations on one transaction session must be sequential.
@@ -42,21 +53,26 @@ export async function transitionOrder(
         throw Object.assign(new Error("Order not found"), { status: 404 });
       }
       if (current.status === status) return current;
-      if (current.source === "online" && current.paymentMethod === "bkash" && current.status === "pending" && ["paid", "shipped", "delivered"].includes(status) && !options.transactionId) {
-        throw Object.assign(new Error("Online payment must be verified before fulfillment"), { status: 409 });
+      if (current.status === "cancelled" || (options.pendingOnly && current.status !== "pending")) {
+        throw Object.assign(new Error("This order can no longer change to that status"), { status: 409 });
       }
       if (status === "cancelled" && current.status === "pending" && current.bkashPaymentID && !options.paymentFailed) {
         throw Object.assign(new Error("Payment must be reconciled before cancellation"), { status: 409 });
       }
-      if (current.status === "cancelled" || (options.pendingOnly && current.status !== "pending")) {
-        throw Object.assign(new Error("This order can no longer change to that status"), { status: 409 });
+      // Every non-cancel move has to be exactly the next stage — no skipping
+      // (e.g. pending straight to delivered) and no going backwards. Checked
+      // before the payment-verification gate below so a skip attempt gets
+      // the clearer "must go in order" message instead of a misleading
+      // "payment must be verified" one.
+      if (status !== "cancelled" && FORWARD_STEP[status] !== FORWARD_STEP[current.status] + 1) {
+        throw Object.assign(new Error(`Orders must go through each stage in order — can't change from "${current.status}" to "${status}"`), { status: 409 });
       }
-      if (status === "pending" || (status === "paid" && current.status !== "pending")) {
-        throw Object.assign(new Error("Order status cannot move backwards"), { status: 409 });
+      if (current.source === "online" && current.paymentMethod === "bkash" && status === "paid" && !options.transactionId) {
+        throw Object.assign(new Error("Online payment must be verified before fulfillment"), { status: 409 });
       }
       const updated = await Order.findOneAndUpdate(
         { _id: current._id, status: current.status },
-        { $push: { statusHistory: { status, at: new Date(), ...(options.actor ? { ...(options.actor.id ? { by: options.actor.id } : {}), byName: options.actor.name } : {}) } }, $set: { status, ...(status === "delivered" && !current.deliveredAt ? { deliveredAt: new Date() } : {}), ...(status === "cancelled" && current.bkashTrxID ? { paymentReviewRequired: true } : {}), ...(options.transactionId ? { bkashTrxID: options.transactionId } : {}) } },
+        { $push: { statusHistory: { status, at: new Date(), ...(options.actor ? { ...(options.actor.id ? { by: options.actor.id } : {}), byName: options.actor.name } : {}) } }, $set: { status, ...(status === "delivered" && !current.deliveredAt ? { deliveredAt: new Date() } : {}), ...(status === "cancelled" && current.bkashTrxID ? { paymentReviewRequired: true } : {}), ...(status === "cancelled" && current.courierConsignmentId ? { courierCancellationNeeded: true } : {}), ...(options.transactionId ? { bkashTrxID: options.transactionId } : {}) } },
         { session, returnDocument: "after" },
       );
       if (!updated) throw Object.assign(new Error("Order changed; please retry"), { status: 409 });
@@ -102,5 +118,8 @@ function notifyStaffOfTransition(order: IOrder, status: IOrder["status"], from: 
   }
   if (status === "cancelled" && order.bkashTrxID) {
     notifyStaff("orders:manage", staffPaymentReviewNotification(String(order._id), "A paid order was cancelled — refund it by hand."));
+  }
+  if (status === "cancelled" && order.courierConsignmentId) {
+    notifyStaff("orders:manage", staffCourierCancelledNotification(String(order._id), order.courierConsignmentId));
   }
 }

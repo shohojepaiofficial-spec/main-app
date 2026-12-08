@@ -427,6 +427,11 @@ export interface Order {
   courierBookedAt?: string;
   courierDeliveryFee?: number;
   courierCheckedAt?: string;
+  // Set when this order was cancelled while it still had an active courier
+  // booking — cancelling an order never touches the courier booking itself,
+  // so this flags it for staff to cancel by hand. Cleared once they remove
+  // the booking.
+  courierCancellationNeeded?: boolean;
   // Every courier status, oldest first (staff only).
   courierEvents?: { status: string; at: string; source: "pathao" | "manual"; kind: "booked" | "refresh" | "manual" | "webhook"; byName?: string }[];
 }
@@ -1110,6 +1115,7 @@ export type NotificationType =
   | "staff_new_order"
   | "staff_payment_review"
   | "staff_return_request"
+  | "staff_courier_cancelled"
   | "staff_low_stock"
   | "staff_contact_message";
 

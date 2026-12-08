@@ -152,6 +152,12 @@ export interface IOrder extends Document {
   courierDeliveryFee?: number;
   // When staff last asked Pathao for the status (changed or not).
   courierCheckedAt?: Date;
+  // Set when an order with an active courier booking is cancelled —
+  // cancelling never touches the courier booking itself (that has its own
+  // failure modes, done by hand), this just flags it so staff don't miss
+  // that it's still open. Cleared by removeCourierBooking, once staff have
+  // actually cancelled it with the courier.
+  courierCancellationNeeded?: boolean;
   // Bumped by every new return request, inside its transaction, so two
   // requests at once for the same item conflict instead of both passing.
   returnClaimVersion?: number;
@@ -270,6 +276,7 @@ const orderSchema = new Schema<IOrder>(
     courierBookedAt: { type: Date },
     courierDeliveryFee: { type: Number, min: 0 },
     courierCheckedAt: { type: Date },
+    courierCancellationNeeded: { type: Boolean, default: false },
     returnClaimVersion: { type: Number, select: false },
     courierEvents: {
       type: [

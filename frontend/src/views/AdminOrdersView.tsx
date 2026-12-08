@@ -45,6 +45,9 @@ function OrderRow({ order, isSelected, onToggleSelect }: { order: Order; isSelec
             {order.paymentReviewRequired && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium uppercase text-amber-800">Payment review</span>
             )}
+            {order.courierCancellationNeeded && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium uppercase text-amber-800">Cancel courier</span>
+            )}
           </p>
           <p className="truncate text-xs text-muted">
             {format(new Date(order.createdAt), "d MMM yyyy, h:mm a")} &middot; {order.shippingAddress.fullName} ({order.shippingAddress.phone}) &middot;{" "}

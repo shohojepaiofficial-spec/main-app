@@ -125,8 +125,16 @@ export const adminCreateOrder = async (input: AdminCreateOrderInput): Promise<Or
   return data;
 };
 
-export const bulkUpdateOrderStatus = async (ids: string[], status: OrderStatus): Promise<Order[]> => {
-  const { data } = await api.patch<Order[]>("/orders/bulk/status", { ids, status });
+export interface BulkUpdateResult {
+  updated: Order[];
+  // Orders that couldn't make this transition (e.g. one already-cancelled
+  // order mixed into a batch) — the rest of the batch still goes through,
+  // this is just the per-order exceptions.
+  failed: { id: string; message: string }[];
+}
+
+export const bulkUpdateOrderStatus = async (ids: string[], status: OrderStatus): Promise<BulkUpdateResult> => {
+  const { data } = await api.patch<BulkUpdateResult>("/orders/bulk/status", { ids, status });
   return data;
 };
 

@@ -58,11 +58,22 @@ export function useAdminOrders() {
     if (ids.length === 0) return;
     setIsBulkUpdating(true);
     try {
-      const updated = await orderService.bulkUpdateOrderStatus(ids, status);
+      const { updated, failed } = await orderService.bulkUpdateOrderStatus(ids, status);
       const byId = new Map(updated.map((o) => [o._id, o]));
       setOrders((prev) => prev.map((o) => byId.get(o._id) ?? o));
-      toast.success(`Updated ${ids.length} order${ids.length === 1 ? "" : "s"}`);
-      clearSelection();
+      // Partial success is reported as exactly that, not silently or as a
+      // blanket failure — some orders in a mixed batch can legitimately be
+      // ineligible (e.g. one already cancelled) while the rest still update.
+      if (failed.length === 0) {
+        toast.success(`Updated ${updated.length} order${updated.length === 1 ? "" : "s"}`);
+      } else if (updated.length === 0) {
+        toast.error(`Couldn't update any of the ${failed.length} selected order${failed.length === 1 ? "" : "s"}: ${failed[0].message}`);
+      } else {
+        toast.error(`Updated ${updated.length}, but ${failed.length} couldn't change: ${failed[0].message}`);
+      }
+      // Only clear orders that actually succeeded — a failed order stays
+      // selected so staff can see which one(s) need a different action.
+      setSelectedIds(new Set(failed.map((f) => f.id)));
     } catch {
       toast.error("Failed to update selected orders");
     } finally {
