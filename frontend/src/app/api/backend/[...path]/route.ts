@@ -43,7 +43,7 @@ async function boundedBody(req: NextRequest, maxBytes: number) {
 }
 
 // The product gallery (WORK-23) accepts a bigger batch per upload than the
-// 5-image product form — keep in sync with MAX_GALLERY_UPLOAD_FILES in
+// product form (MAX_IMAGE_FILES) — keep in sync with MAX_GALLERY_UPLOAD_FILES in
 // server/src/utils/upload.ts and frontend/src/lib/imageUpload.ts.
 const GALLERY_UPLOAD_ROUTE = /^products\/[^/]+\/gallery$/;
 

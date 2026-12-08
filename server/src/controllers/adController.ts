@@ -2,7 +2,7 @@ import { validateControllerInput } from "../middleware/controllerInput";
 import { Response } from "express";
 import { Ad, AdPlatform, AdPlatformStatus, AdSourceType } from "../models/Ad";
 import { Product } from "../models/Product";
-import { PromoCode } from "../models/PromoCode";
+import { PromoCode, IPromoCode, getPromoProductIds } from "../models/PromoCode";
 import { AuthRequest } from "../middleware/auth";
 import {
   isFacebookConfigured,
@@ -47,7 +47,7 @@ const shapeAd = (ad: InstanceType<typeof Ad>) => ({
 async function fallbackProductImages(
   sourceType: AdSourceType,
   productId: string | undefined,
-  promoDoc: { product?: unknown } | null,
+  promoDoc: Pick<IPromoCode, "products" | "product"> | null,
   preferredImages?: string[]
 ): Promise<string[]> {
   const resolve = (images: string[] | undefined) => {
@@ -60,8 +60,12 @@ async function fallbackProductImages(
     const product = await Product.findById(productId).select("images");
     return resolve(product?.images);
   }
-  if (sourceType === "promotion" && promoDoc?.product) {
-    const product = await Product.findById(promoDoc.product as string).select("images");
+  // Only the first of a (possibly multi-product, since the promo scope
+  // change) promo's products — an ad has one image slot to fill, same as
+  // the single-product case above.
+  const promoProductId = promoDoc ? getPromoProductIds(promoDoc)[0] : undefined;
+  if (sourceType === "promotion" && promoProductId) {
+    const product = await Product.findById(promoProductId).select("images");
     return resolve(product?.images);
   }
   return [];

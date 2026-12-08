@@ -2442,3 +2442,30 @@ A code + light live audit found four issues; all fixed in code, none deployed ye
   promo scoped to 2+ products, confirm it discounts a cart containing
   either one, and confirm the product search picker finds a product beyond
   the first 48.
+
+## 2026-12-08 (12)
+- User asked to re-check the full product-add → order → login flow after
+  today's changes. Audit (research agent) confirmed the core flows are
+  sound, but found one real leftover from the multi-product promo change:
+  `server/src/controllers/adController.ts`'s `fallbackProductImages()`
+  (used when creating an ad "from a promotion") checked `promoDoc?.product`
+  directly — the deprecated singular field — instead of going through
+  `getPromoProductIds()` like every other caller was updated to. Any promo
+  created or edited after the scope change only populates the new
+  `products` array, leaving `product` undefined, so this one spot would
+  silently resolve to no fallback image instead of the promo's product
+  photo. Fixed: now calls `getPromoProductIds(promoDoc)[0]` (an ad only
+  has one image slot, so first product is correct here, unlike checkout
+  matching which needs the full set).
+- Also fixed a stale comment (not a functional bug) in
+  `frontend/src/app/api/backend/[...path]/route.ts:46` that still said
+  "5-image product form" after the cap was raised to 10 earlier this
+  session.
+- Audit otherwise confirmed clean: the 10-image cap is wired consistently
+  with no leftover hardcoded `5`; upload-progress plumbing is correct;
+  cart → checkout → order creation is consistent with the new promo model;
+  login/auth has no coupling to any of today's changes and no new issues.
+  Several pre-existing STATUS.md items (SEC-17, SEC-21, SEC-22, SEC-26,
+  WORK-14) are still open but are all "needs live verification" gaps that
+  predate today, not new bugs.
+- Checks: `tsc --noEmit` clean, full server suite (646 tests) passing.
