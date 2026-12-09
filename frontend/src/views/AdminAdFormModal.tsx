@@ -37,7 +37,9 @@ const PLATFORM_OPTIONS: { value: AdPlatform; label: string; note?: string }[] = 
 function productAdCopy(product: Product) {
   return {
     title: product.name,
-    caption: `${product.name} — now ${formatCurrency(product.price)}! Shop now while stocks last.`,
+    // The full product description, not just the name — editable afterwards,
+    // same as every other auto-filled field here.
+    caption: `${product.name} — now ${formatCurrency(product.price)}!\n\n${product.description}\n\nShop now while stocks last.`,
     link: `${SITE_URL}/shop/${product._id}`,
   };
 }
