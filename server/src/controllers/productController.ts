@@ -1,7 +1,7 @@
 import { validateControllerInput } from "../middleware/controllerInput";
 import { Request, Response } from "express";
 import { productInput } from "../middleware/requestValidation";
-import { Product } from "../models/Product";
+import { Product, IProduct } from "../models/Product";
 import { User } from "../models/User";
 import { Category } from "../models/Category";
 import { productCountsByCategory, resolveCategoryName } from "../utils/categories";
@@ -115,29 +115,40 @@ export const getStockHistory = async (req: AuthRequest, res: Response) => {
   res.json({ items, total, page, totalPages: Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE)) });
 };
 
-// Notes saved before each comment got its own `_id` (2026-12-10) are still
-// sitting in the database without one — Mongoose only assigns `_id` to a
-// subdocument pushed *after* that schema change, never retroactively. Fills
-// in the gap the first time such a product's notes are touched, so delete
-// (which needs a real id) works for every note, old or new.
-async function backfillNoteIds(product: InstanceType<typeof Product>) {
-  const missing = product.internalNoteComments.some((comment) => !comment._id);
-  if (missing) {
-    for (const comment of product.internalNoteComments) comment._id ??= new mongoose.Types.ObjectId();
-    await product.save();
-  }
+type NoteComment = IProduct["internalNoteComments"][number];
+
+// Reads the raw (lean) comments array and persists a real `_id` onto any
+// entry still missing one — notes saved before 2026-12-10 (when the schema
+// still had `_id: false`) have none stored at all. This has to work on the
+// *raw* data, not a hydrated Mongoose document: Mongoose auto-generates an
+// `_id` in memory every time it hydrates a subdocument array whose stored
+// data has none, so `comment._id` on a loaded document always looks
+// present — just a different throwaway value on every request — which
+// silently defeated the first version of this backfill (delete never
+// matched anything, with no error either way). Returns the corrected list.
+async function readAndBackfillNotes(productId: string): Promise<NoteComment[] | null> {
+  const product = await Product.findById(productId).select("+internalNoteComments").lean();
+  if (!product) return null;
+  const comments = product.internalNoteComments as NoteComment[];
+  let changed = false;
+  const backfilled = comments.map((comment) => {
+    if (comment._id) return comment;
+    changed = true;
+    return { ...comment, _id: new mongoose.Types.ObjectId() };
+  });
+  if (changed) await Product.updateOne({ _id: productId }, { $set: { internalNoteComments: backfilled } });
+  return backfilled;
 }
 
 // Staff-only comments for one product, never shown to the customer — see
 // Product.ts's internalNoteComments field. The field is `select: false`, so
 // the public GET /products/:id route (no auth) never pulls it back; only
-// these two staff-gated endpoints ever do.
+// these three staff-gated endpoints ever do.
 export const getProductNotes = async (req: AuthRequest, res: Response) => {
   validateControllerInput("getProductNotes", req);
-  const product = await Product.findById(req.params.id).select("+internalNoteComments");
-  if (!product) return res.status(404).json({ message: "Product not found" });
-  await backfillNoteIds(product);
-  res.json(product.internalNoteComments);
+  const comments = await readAndBackfillNotes(String(req.params.id));
+  if (!comments) return res.status(404).json({ message: "Product not found" });
+  res.json(comments);
 };
 
 // Appends rather than replaces, so earlier context from other staff is never
@@ -147,27 +158,25 @@ export const addProductNote = async (req: AuthRequest, res: Response) => {
   const { text } = req.body as { text?: string };
   if (!text?.trim()) return res.status(400).json({ message: "Note can't be empty" });
 
-  const product = await Product.findById(req.params.id).select("+internalNoteComments");
-  if (!product) return res.status(404).json({ message: "Product not found" });
+  const existing = await readAndBackfillNotes(String(req.params.id));
+  if (!existing) return res.status(404).json({ message: "Product not found" });
 
-  await backfillNoteIds(product);
   const staff = await User.findById(req.userId).select("name");
-  product.internalNoteComments.push({ text: text.trim(), at: new Date(), by: staff?._id, byName: staff?.name });
-  await product.save();
-  res.json(product.internalNoteComments);
+  const note: NoteComment = { _id: new mongoose.Types.ObjectId(), text: text.trim(), at: new Date(), by: staff?._id, byName: staff?.name };
+  await Product.updateOne({ _id: req.params.id }, { $push: { internalNoteComments: note } });
+  res.json([...existing, note]);
 };
 
 // Removes one note by id — any staff member holding products:manage can
 // delete any note, same as Admin Notes/order notes have no per-author lock.
 export const deleteProductNote = async (req: AuthRequest, res: Response) => {
   validateControllerInput("deleteProductNote", req);
-  const updated = await Product.findByIdAndUpdate(
-    req.params.id,
-    { $pull: { internalNoteComments: { _id: req.params.noteId } } },
-    { returnDocument: "after" }
-  ).select("+internalNoteComments");
-  if (!updated) return res.status(404).json({ message: "Product not found" });
-  res.json(updated.internalNoteComments);
+  // Backfills first: a note that predates real ids can't be `$pull`ed by one
+  // until it has one actually stored.
+  const existing = await readAndBackfillNotes(String(req.params.id));
+  if (!existing) return res.status(404).json({ message: "Product not found" });
+  await Product.updateOne({ _id: req.params.id }, { $pull: { internalNoteComments: { _id: req.params.noteId } } });
+  res.json(existing.filter((comment) => String(comment._id) !== req.params.noteId));
 };
 
 // Distinct categories with a product count each — backs the /categories page
