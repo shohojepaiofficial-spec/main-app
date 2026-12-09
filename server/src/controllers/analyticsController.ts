@@ -29,6 +29,16 @@ export const trackEvent = async (req: AuthRequest, res: Response) => {
     return res.status(400).json({ message: "path and sessionId are required" });
   }
 
+  // An admin/co-admin browsing the storefront itself (not /admin/*, which
+  // the frontend already skips — see usePageViewTracking.ts) isn't real
+  // traffic either, and would otherwise inflate "unique visitors"/"top
+  // routes" on the very dashboard reading this data. Checked server-side,
+  // from the same optionalAuth role this route already resolves, so it
+  // can't be missed by a future call site that forgets a client-side check.
+  if (req.userRole === "admin" || req.userRole === "coadmin") {
+    return res.status(201).json({ ok: true });
+  }
+
   await AnalyticsEvent.create({
     type,
     path,
