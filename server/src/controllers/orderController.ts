@@ -91,6 +91,7 @@ function lineName(line: { name: string; variantLabel?: string }) {
 interface ShippingInput {
   fullName?: string;
   phone?: string;
+  email?: string;
   zila?: string;
   upazila?: string;
   addressLine?: string;
@@ -465,13 +466,14 @@ export function orderFieldsFromTotals(totals: Awaited<ReturnType<typeof computeO
 }
 
 export function readShippingAddress(input?: ShippingInput) {
-  const { fullName, phone, zila, upazila, addressLine } = input ?? {};
+  const { fullName, phone, email, zila, upazila, addressLine } = input ?? {};
   if (!fullName?.trim() || !phone?.trim() || !zila?.trim() || !upazila?.trim() || !addressLine?.trim()) {
     throw { status: 400, message: "Full shipping details are required" };
   }
   return {
     fullName: fullName.trim(),
     phone: normalizeBdPhone(phone),
+    ...(email?.trim() ? { email: email.trim() } : {}),
     zila: zila.trim(),
     upazila: upazila.trim(),
     addressLine: addressLine.trim(),
@@ -656,12 +658,19 @@ export const adminCreateOrder = async (req: AuthRequest, res: Response) => {
     return res.status(400).json({ message: "Invalid payment method" });
   }
 
+  let address: Awaited<ReturnType<typeof resolveShippingAddress>>;
+  try {
+    address = await resolveShippingAddress(shippingAddress);
+  } catch (err) {
+    const { status, message } = err as { status?: number; message?: string };
+    return res.status(status ?? 400).json({ message: message ?? "Full shipping details are required" });
+  }
+
   const session = await mongoose.startSession();
   let order: InstanceType<typeof Order> | undefined;
   try {
     await session.withTransaction(async () => {
-      const address = readShippingAddress(shippingAddress);
-      const totals = await computeOrderTotals(items, address.zila, address.upazila, promoCode, session, method, undefined, { phone: address.phone });
+      const totals = await computeOrderTotals(items, address.zila, address.upazila, promoCode, session, method, pathaoIds(address), { phone: address.phone });
       // A phone/walk-in order has no customer account; the customer's phone
       // still counts toward the per-customer limit.
       await claimPromoUse(totals.appliedCode, { phone: address.phone }, session);

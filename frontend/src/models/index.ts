@@ -344,6 +344,9 @@ export interface ProductSummary {
 export interface ShippingDetails {
   fullName: string;
   phone: string;
+  // Mainly for manual (staff-entered) orders — the buyer has no account and
+  // so no email on file otherwise.
+  email?: string;
   zila: string;
   upazila: string;
   addressLine: string;

@@ -10,7 +10,6 @@ import {
   PathaoLocation,
   PaymentMethod,
   ProductSummary,
-  ShippingDetails,
   ShippingDetailsInput,
   PathaoRef,
 } from "@/models";
@@ -111,7 +110,7 @@ export const updateOrderStatus = async (id: string, status: OrderStatus): Promis
 // payment that already happened outside the site.
 export interface AdminCreateOrderInput {
   items: OrderLineInput[];
-  shippingAddress: ShippingDetails;
+  shippingAddress: ShippingDetailsInput;
   promoCode?: string;
   paymentMethod: PaymentMethod;
 }

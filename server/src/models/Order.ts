@@ -23,6 +23,9 @@ interface IOrderItem {
 export interface IShippingDetails {
   fullName: string;
   phone: string;
+  // Optional — mainly useful for manual (staff-entered) orders, whose buyer
+  // has no account and so no email on file otherwise.
+  email?: string;
   zila: string;
   upazila: string;
   addressLine: string;
@@ -172,6 +175,7 @@ const shippingDetailsSchema = new Schema<IShippingDetails>(
   {
     fullName: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
+    email: { type: String, trim: true },
     zila: { type: String, required: true, trim: true },
     upazila: { type: String, required: true, trim: true },
     addressLine: { type: String, required: true, trim: true },

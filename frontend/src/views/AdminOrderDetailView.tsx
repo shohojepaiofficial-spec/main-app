@@ -243,6 +243,12 @@ export function AdminOrderDetailView({ orderId }: { orderId: string }) {
               {order.shippingAddress.phone}
               <CopyButton value={order.shippingAddress.phone} label="phone number" />
             </p>
+            {order.shippingAddress.email && (
+              <p className="flex items-center gap-1 text-muted">
+                {order.shippingAddress.email}
+                <CopyButton value={order.shippingAddress.email} label="email" />
+              </p>
+            )}
             <p className="mt-1 text-muted">
               {order.shippingAddress.addressLine}
               {order.shippingAddress.pathao?.areaName ? `, ${order.shippingAddress.pathao.areaName}` : ""}, {order.shippingAddress.upazila},{" "}

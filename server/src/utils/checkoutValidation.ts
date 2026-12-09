@@ -12,7 +12,7 @@ export const cartItems = z.array(z.object({
 const text = (max: number) => z.string().trim().min(1).max(max);
 export const checkoutSchema = z.object({
   items: cartItems,
-  shippingAddress: z.object({ fullName: text(120), phone: text(40).refine(isBdMobile, "Enter a valid Bangladeshi mobile number, like 01712345678"), zila: text(100), upazila: text(100), addressLine: text(500).min(10, "Enter a fuller address (at least 10 characters) — Pathao requires it"), pathao: pathaoRefSchema.optional() }).strict(),
+  shippingAddress: z.object({ fullName: text(120), phone: text(40).refine(isBdMobile, "Enter a valid Bangladeshi mobile number, like 01712345678"), email: z.string().trim().max(200).email("Enter a valid email address").optional().or(z.literal("")), zila: text(100), upazila: text(100), addressLine: text(500).min(10, "Enter a fuller address (at least 10 characters) — Pathao requires it"), pathao: pathaoRefSchema.optional() }).strict(),
   promoCode: z.string().max(80).optional(),
   paymentMethod: z.enum(["cod", "bkash"]).optional(),
 }).strict();
