@@ -14,6 +14,7 @@ import {
   twoFactorTimeStep,
   generateBackupCodes,
   consumeBackupCode,
+  signDeviceRememberToken,
 } from "../utils/twoFactor";
 
 // Only admin/coadmin accounts can turn this on at all — see the user's own
@@ -199,7 +200,7 @@ export const disableTwoFactor = async (req: AuthRequest, res: Response) => {
 // a completed login.
 export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
   validateControllerInput("verifyTwoFactorLogin", req);
-  const { tempToken, code } = req.body as { tempToken?: string; code?: string };
+  const { tempToken, code, remember } = req.body as { tempToken?: string; code?: string; remember?: boolean };
   if (!isNonEmptyString(tempToken) || !isNonEmptyString(code)) {
     return res.status(400).json({ message: "tempToken and code are required" });
   }
@@ -249,5 +250,9 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
 
   const authenticatedAt = challenge.authenticatedAt;
   res.setHeader("Cache-Control", "no-store");
-  res.json({ ...await createSession(user, Number.isSafeInteger(authenticatedAt) ? authenticatedAt : undefined, sessionDevice(req)), user: shapeUser(user) });
+  res.json({
+    ...await createSession(user, Number.isSafeInteger(authenticatedAt) ? authenticatedAt : undefined, sessionDevice(req)),
+    user: shapeUser(user),
+    ...(remember === true ? { deviceRememberToken: signDeviceRememberToken(user.id, user.sessionVersion ?? 0) } : {}),
+  });
 };

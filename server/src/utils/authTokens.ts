@@ -15,14 +15,14 @@ export function signAccessToken(id: string, role: UserRole, authenticatedAt?: nu
   });
 }
 
-export function verifyTypedToken(token: string, purpose: "access" | "2fa" | "refresh"): jwt.JwtPayload {
+export function verifyTypedToken(token: string, purpose: "access" | "2fa" | "refresh" | "2fa_remember"): jwt.JwtPayload {
   const decoded = jwt.verify(token, process.env.JWT_SECRET as string, { algorithms: ["HS256"] });
   if (
     typeof decoded === "string" || decoded.purpose !== purpose ||
     typeof decoded.id !== "string" || !/^[a-fA-F0-9]{24}$/.test(decoded.id) ||
     typeof decoded.exp !== "number" || !Number.isFinite(decoded.exp) ||
     !Number.isSafeInteger(decoded.version) || decoded.version < 0 ||
-    (purpose !== "2fa" && (typeof decoded.sid !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(decoded.sid)))
+    (purpose !== "2fa" && purpose !== "2fa_remember" && (typeof decoded.sid !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(decoded.sid)))
   ) {
     throw new Error("Invalid token claims");
   }

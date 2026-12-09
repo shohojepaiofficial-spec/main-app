@@ -22,8 +22,8 @@ export const loginWithEmail = async (email: string, password: string): Promise<L
   return data;
 };
 
-export const verifyTwoFactorLogin = async (tempToken: string, code: string): Promise<AuthResponse> => {
-  const { data } = await api.post<AuthResponse>("/auth/2fa/verify-login", { tempToken, code });
+export const verifyTwoFactorLogin = async (tempToken: string, code: string, remember?: boolean): Promise<AuthResponse> => {
+  const { data } = await api.post<AuthResponse>("/auth/2fa/verify-login", { tempToken, code, ...(remember ? { remember: true } : {}) });
   return data;
 };
 

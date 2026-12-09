@@ -12,7 +12,7 @@ const fields: Record<string, string> = {
   updateMarketingOptIn: "email sms", oauthSync: "name email provider providerId image",
   verifyEmail: "token", unsubscribeFromMarketing: "uid token", forgotPassword: "email", resetPassword: "token password", refreshSession: "refreshToken",
   setupTwoFactor: "", replaceTwoFactor: "code", confirmTwoFactor: "code", confirmTwoFactorReplacement: "code",
-  disableTwoFactor: "code", verifyTwoFactorLogin: "tempToken code",
+  disableTwoFactor: "code", verifyTwoFactorLogin: "tempToken code remember",
   createSharedCart: "items shippingAddress promoCode", payForSharedCart: "", getDeliveryQuote: "items zila upazila pathao",
   uploadGalleryImages: "tags", listGalleryImages: "", updateGalleryImageTags: "tags", deleteGalleryImage: "", createGalleryShare: "imageIds allowDownload", getGalleryShare: "",
   updateOrderStatus: "status", bulkUpdateStatus: "ids status",
@@ -36,7 +36,7 @@ const fields: Record<string, string> = {
   updateOrderDiscount: "amount waiveDelivery reason",
 };
 const numeric = new Set(["rating", "value", "cityId", "zoneId", "areaId", "weightKg", "amount"]);
-const booleans = new Set(["isRead", "sms", "confirmMismatch", "showOnSite", "allowDownload", "waiveDelivery"]);
+const booleans = new Set(["isRead", "sms", "confirmMismatch", "showOnSite", "allowDownload", "waiveDelivery", "remember"]);
 const strings = z.string().max(32_768);
 
 // Shape only — legalPageController#normalizeBlocks still enforces which

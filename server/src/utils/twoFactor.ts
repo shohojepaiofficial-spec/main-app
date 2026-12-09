@@ -11,6 +11,12 @@ const BACKUP_CODE_COUNT = 10;
 // checked out, waiting on the second factor," not a real session. Re-signing
 // in with Google or re-submitting the password gets a fresh one.
 const TWO_FACTOR_CHALLENGE_TTL = "5m";
+// Opt-in, set only when the admin checks "Remember this device" while
+// completing a 2FA challenge — skips future challenges on that browser
+// until this expires. Embeds `sessionVersion`, so disabling/re-enabling 2FA,
+// a password reset or "sign out everywhere" all invalidate it immediately,
+// the same way an access token is invalidated — see verifyDeviceRememberToken.
+const DEVICE_REMEMBER_TTL = "30d";
 
 export function generateTwoFactorSecret(email: string): { secret: string; otpauthUrl: string } {
   const secret = authenticator.generateSecret();
@@ -93,5 +99,23 @@ export function verifyTwoFactorChallenge(token: string): string | null {
     return verifyTypedToken(token, "2fa").id;
   } catch {
     return null;
+  }
+}
+
+export function signDeviceRememberToken(userId: string, version = 0): string {
+  return jwt.sign({ id: userId, purpose: "2fa_remember", version }, process.env.JWT_SECRET as string, {
+    expiresIn: DEVICE_REMEMBER_TTL,
+  });
+}
+
+// Returns the claims only if the token is well-formed and still belongs to
+// the given user at their current `sessionVersion` — stale tokens (old
+// version) are treated exactly like an invalid one, never silently ignored.
+export function verifyDeviceRememberToken(token: string, userId: string, sessionVersion: number): boolean {
+  try {
+    const decoded = verifyTypedToken(token, "2fa_remember");
+    return decoded.id === userId && decoded.version === sessionVersion;
+  } catch {
+    return false;
   }
 }

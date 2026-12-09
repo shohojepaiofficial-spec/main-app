@@ -10,6 +10,13 @@ const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 const secure = process.env.NODE_ENV === "production";
 const accessName = secure ? "__Host-backend-access" : "backend-access";
 const refreshName = secure ? "__Host-backend-refresh" : "backend-refresh";
+// Opt-in ("Remember this device for 30 days" at the 2FA challenge) — never
+// exposed to JS, only ever read back here and forwarded as a header so the
+// backend can verify it (see authController#login, twoFactorController#
+// verifyTwoFactorLogin). 30 days regardless of prod/dev, unlike the access/
+// refresh cookies above (which inherit their expiry from the JWT itself).
+const deviceRememberName = secure ? "__Host-backend-2fa-remember" : "backend-2fa-remember";
+const DEVICE_REMEMBER_MAX_AGE = 30 * 24 * 60 * 60;
 const allowed = new Set(["auth", "products", "orders", "users", "banners", "popup", "promo-codes", "analytics", "contact", "wishlist", "shared-carts", "ads", "campaigns", "sms", "translations", "reviews", "stats", "config", "audit-logs", "returns", "payments", "categories", "notifications", "settings", "gallery-shares", "store-locations", "faqs", "legal-pages", "admin-notes"]);
 const fail = (message: string, status: number) => NextResponse.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -82,6 +89,10 @@ async function proxy(req: NextRequest, context: { params: Promise<{ path: string
     // applies, even if the IP above couldn't be signed (isStorefrontRender).
     headers.set("X-Storefront-Proxy", "1");
     if (access) headers.set("Authorization", `Bearer ${access}`);
+    if (route === "auth/login") {
+      const deviceRemember = req.cookies.get(deviceRememberName)?.value;
+      if (deviceRemember) headers.set("X-Device-Remember", deviceRemember);
+    }
     for (const name of ["content-type", "idempotency-key", "user-agent"]) {
       const value = req.headers.get(name);
       if (value) headers.set(name, value);
@@ -98,6 +109,8 @@ async function proxy(req: NextRequest, context: { params: Promise<{ path: string
     });
     if (upstream.status === 204) return new NextResponse(null, { status: 204 });
     const data = await upstream.json();
+    const deviceRememberToken = upstream.ok && typeof data.deviceRememberToken === "string" ? data.deviceRememberToken : null;
+    delete data.deviceRememberToken;
     const credentials = upstream.ok && typeof data.token === "string" && typeof data.refreshToken === "string"
       ? { token: data.token, refreshToken: data.refreshToken } : null;
     if (credentials) {
@@ -116,8 +129,14 @@ async function proxy(req: NextRequest, context: { params: Promise<{ path: string
         response.cookies.set(name, value, { ...cookieOptions, expires: new Date(exp * 1000) });
       }
     }
+    if (deviceRememberToken) response.cookies.set(deviceRememberName, deviceRememberToken, { ...cookieOptions, maxAge: DEVICE_REMEMBER_MAX_AGE });
     if ((upstream.ok && route === "auth/password") || ((upstream.ok || upstream.status === 401) && ["auth/logout", "auth/logout-all"].includes(route)) || upstream.status === 401 && ["auth/refresh", "auth/oauth-handoff"].includes(route)) {
       for (const name of [accessName, refreshName]) response.cookies.set(name, "", { ...cookieOptions, maxAge: 0 });
+    }
+    // Both bump sessionVersion server-side (so the cookie's token is already
+    // worthless), but there's no reason to keep sending a dead cookie.
+    if (upstream.ok && (route === "auth/logout-all" || route === "auth/2fa/disable")) {
+      response.cookies.set(deviceRememberName, "", { ...cookieOptions, maxAge: 0 });
     }
     return response;
   } catch (err) {

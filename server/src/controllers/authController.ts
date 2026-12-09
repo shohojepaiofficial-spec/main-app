@@ -8,7 +8,7 @@ import bcrypt from "bcryptjs";
 import { createSession, revokeSession, rotateSession, sessionDevice, SessionError, type SessionDevice } from "../utils/sessions";
 import { verifyUnsubscribeToken } from "../utils/campaignTokens";
 import { storeUploadedFile, deleteUploadedFile } from "../utils/upload";
-import { signTwoFactorChallenge } from "../utils/twoFactor";
+import { signTwoFactorChallenge, verifyDeviceRememberToken } from "../utils/twoFactor";
 import { isNonEmptyString, isValidPersonName, NAME_RULE_MESSAGE, safePersonName } from "../utils/validate";
 import { escapeHtml } from "../utils/escapeHtml";
 import { AuthRequest } from "../middleware/auth";
@@ -43,9 +43,14 @@ export const shapeUser = (user: InstanceType<typeof User>) => ({
 // real session (login, oauth-sync, password reset) routes through here
 // instead of signing a token directly, so a 2FA-enabled admin/coadmin gets
 // challenged at all three, not just the one path someone remembered to gate.
-async function respondWithSessionOrChallenge(res: Response, user: InstanceType<typeof User>, authenticatedAt?: number, device?: SessionDevice) {
+async function respondWithSessionOrChallenge(res: Response, user: InstanceType<typeof User>, authenticatedAt?: number, device?: SessionDevice, deviceRememberToken?: string) {
   res.setHeader("Cache-Control", "no-store");
-  if ((user.role === "admin" || user.role === "coadmin") && user.twoFactor?.enabled) {
+  // A device remembered from a previous 2FA challenge (same user, same
+  // sessionVersion) skips the challenge entirely — see twoFactorController's
+  // verifyTwoFactorLogin#remember and docs/STATUS.md.
+  const deviceTrusted = (user.role === "admin" || user.role === "coadmin") && user.twoFactor?.enabled &&
+    isNonEmptyString(deviceRememberToken) && verifyDeviceRememberToken(deviceRememberToken, user.id, user.sessionVersion ?? 0);
+  if ((user.role === "admin" || user.role === "coadmin") && user.twoFactor?.enabled && !deviceTrusted) {
     return res.json({ twoFactorRequired: true, tempToken: signTwoFactorChallenge(user.id, authenticatedAt, user.sessionVersion ?? 0) });
   }
   return res.json({ ...await createSession(user, authenticatedAt, device), user: shapeUser(user) });
@@ -121,7 +126,8 @@ export const login = async (req: Request, res: Response) => {
     return res.status(401).json({ message: "Invalid email or password" });
   }
 
-  await respondWithSessionOrChallenge(res, user, Math.floor(Date.now() / 1000), sessionDevice(req));
+  const deviceRememberToken = req.headers?.["x-device-remember"];
+  await respondWithSessionOrChallenge(res, user, Math.floor(Date.now() / 1000), sessionDevice(req), typeof deviceRememberToken === "string" ? deviceRememberToken : undefined);
 };
 
 // Lets an already-logged-in client refresh its cached `user` (role/

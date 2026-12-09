@@ -37,6 +37,7 @@ const forgotSchema = z.object({
 
 const twoFactorSchema = z.object({
   code: z.string().min(6, "Enter the 6-digit code, or a backup code"),
+  remember: z.boolean().optional(),
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
@@ -291,7 +292,7 @@ function TwoFactorForm() {
       return;
     }
     try {
-      const data = await verifyTwoFactorLogin(tempToken, values.code.trim());
+      const data = await verifyTwoFactorLogin(tempToken, values.code.trim(), values.remember);
       // Remove the pending OAuth challenge before publishing the completed session.
       await signOut({ redirect: false }).catch(() => {});
       setAuth(data.token, data.user, data.refreshToken);
@@ -330,6 +331,10 @@ function TwoFactorForm() {
         />
         {errors.code && <p className="text-red-600 text-sm mt-1">{errors.code.message}</p>}
       </div>
+      <label className="flex items-center gap-2 text-sm text-muted font-normal">
+        <input type="checkbox" {...register("remember")} className="h-4 w-4" />
+        {t("auth.twoFactorRememberDevice", "Remember this device for 30 days")}
+      </label>
       <button
         type="submit"
         disabled={isSubmitting}
