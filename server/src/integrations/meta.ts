@@ -41,6 +41,34 @@ async function graphPost(path: string, params: Record<string, string>): Promise<
   return data;
 }
 
+async function graphGet(path: string, params: Record<string, string>): Promise<Record<string, unknown>> {
+  const url = `${GRAPH_BASE}/${path}?${new URLSearchParams(params).toString()}`;
+  const res = await fetch(url);
+  const data = (await res.json()) as Record<string, unknown> & { error?: { message?: string } };
+  if (!res.ok) throw new Error(data?.error?.message || `Meta Graph API error (${res.status})`);
+  return data;
+}
+
+// A media container's image is fetched and processed by Instagram
+// asynchronously after /media returns its id — publishing (or, for a
+// carousel, attaching a child to its parent) before that finishes is what
+// Meta's vague "Media ID is not available" error actually means in
+// practice. Polls status_code instead of guessing a fixed delay; most
+// containers finish in a second or two, but a slow fetch of our own image
+// URL can take longer, especially for several images in one carousel.
+async function waitUntilContainerReady(containerId: string, accessToken: string): Promise<void> {
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
+    const { status_code } = (await graphGet(containerId, { fields: "status_code", access_token: accessToken })) as { status_code?: string };
+    if (status_code === "FINISHED") return;
+    if (status_code === "ERROR" || status_code === "EXPIRED") {
+      throw new Error(`Instagram couldn't process one of this post's images (container ${containerId}: ${status_code})`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  throw new Error("Instagram is still processing this post's images after a minute — please try publishing again shortly.");
+}
+
 // Posts photo(s) with the caption if any images are given, otherwise a
 // plain text (+ optional link) post to the Page's feed. More than one image
 // becomes a single multi-photo post (Facebook's equivalent of a carousel):
@@ -120,6 +148,9 @@ export async function postToInstagram(caption: string, imageUrls: string[]): Pro
         })
       )
     );
+    // Each child must finish processing before the parent carousel
+    // container can reference it (see waitUntilContainerReady above).
+    await Promise.all(children.map((c) => waitUntilContainerReady(c.id, accessToken)));
     const container = await graphPost(`${igUserId}/media`, {
       media_type: "CAROUSEL",
       children: children.map((c) => c.id).join(","),
@@ -136,6 +167,7 @@ export async function postToInstagram(caption: string, imageUrls: string[]): Pro
     creationId = container.id;
   }
 
+  await waitUntilContainerReady(creationId, accessToken);
   const published = await graphPost(`${igUserId}/media_publish`, {
     creation_id: creationId,
     access_token: accessToken,
