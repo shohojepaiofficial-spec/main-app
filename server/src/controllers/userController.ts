@@ -97,13 +97,20 @@ export const updateUserAccess = async (req: AuthRequest, res: Response) => {
     }
   }
 
-  const update: Partial<{ role: UserRole; permissions: typeof PERMISSIONS[number][] }> = {};
+  const update: Partial<{ role: UserRole; permissions: typeof PERMISSIONS[number][]; twoFactor: { enabled: boolean } }> & { $inc?: { sessionVersion: 1 } } = {};
   if (role !== undefined) update.role = role;
   if (permissions !== undefined) update.permissions = permissions as typeof PERMISSIONS[number][];
   // Only coadmins hold a permission set — admins implicitly have everything,
   // plain users have nothing, so keep the stored array clean.
   if (update.role && update.role !== "coadmin") update.permissions = [];
-  if (update.role === "user") Object.assign(update, { twoFactor: { enabled: false } });
+  // Demoting to a plain customer strips staff 2FA — bump sessionVersion the
+  // same way disableTwoFactor/changePassword do, so this account's existing
+  // access/refresh tokens and any "remember this device" token die immediately
+  // instead of staying valid (as a customer session) until they expire on their own.
+  if (update.role === "user") {
+    update.twoFactor = { enabled: false };
+    update.$inc = { sessionVersion: 1 };
+  }
 
   const user = await User.findByIdAndUpdate(req.params.id, update, { returnDocument: "after" });
   if (!user) return res.status(404).json({ message: "User not found" });

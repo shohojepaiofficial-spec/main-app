@@ -118,10 +118,12 @@ export const login = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "email and password are required" });
   }
 
+  // Deliberately one generic failure for "no such account", "wrong password"
+  // and "this email is actually a Google account" alike (comparePassword
+  // already returns false for a provider: "google" user, who has no
+  // `password` field) — telling them apart let anyone probe which emails
+  // are registered via Google without even needing a real password guess.
   const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+password");
-  if (user && user.provider !== "local") {
-    return res.status(401).json({ code: "GOOGLE_LOGIN_REQUIRED", message: "This account uses Google. Please continue with Google." });
-  }
   if (!user || !(await user.comparePassword(password))) {
     return res.status(401).json({ message: "Invalid email or password" });
   }

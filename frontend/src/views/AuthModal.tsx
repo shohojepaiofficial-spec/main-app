@@ -141,10 +141,11 @@ function LoginForm() {
       toast.success(t("auth.loggedIn", "Logged in"));
       closeAuthModal();
     } catch (err) {
-      const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
-      toast.error(code === "GOOGLE_LOGIN_REQUIRED"
-        ? t("auth.googleLoginRequired", "This account uses Google. Please continue with Google.")
-        : extractErrorMessage(err, t("auth.loginFailed", "Login failed")));
+      // The backend deliberately returns the same generic message whether
+      // the email doesn't exist, the password is wrong, or the account is
+      // actually Google-only — telling those apart let anyone probe which
+      // emails are registered via Google (see authController.ts#login).
+      toast.error(extractErrorMessage(err, t("auth.loginFailed", "Login failed")));
     }
   };
 

@@ -66,14 +66,18 @@ describe("login and restricted 2FA enrollment", () => {
     expect(user.save).not.toHaveBeenCalled();
   });
 
-  it("rejects password login to a Google account", async () => {
-    const user = { ...account("user"), provider: "google" };
+  it("rejects password login to a Google account with the same generic message as a wrong password (no account enumeration)", async () => {
+    // A real Google-provider document has no `password` field, so its own
+    // comparePassword always resolves false — mirror that here instead of
+    // the helper's hardcoded `true`, so this test actually exercises the
+    // same path a wrong-password local login takes.
+    const user = { ...account("user"), provider: "google", comparePassword: vi.fn().mockResolvedValue(false) };
     vi.mocked(User.findOne).mockReturnValue({ select: () => Promise.resolve(user) } as never);
     const res = response();
     await login({ body: { email: user.email, password: "test-password" } } as Request, res as unknown as Response);
     expect(res.status).toHaveBeenCalledWith(401);
-    expect(res.json.mock.calls[0][0].code).toBe("GOOGLE_LOGIN_REQUIRED");
-    expect(user.comparePassword).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith({ message: "Invalid email or password" });
+    expect(user.comparePassword).toHaveBeenCalledWith("test-password");
   });
 
   it.each(["user", "admin", "coadmin"] as const)("allows matching Google account for %s with the appropriate factor policy", async (role) => {
