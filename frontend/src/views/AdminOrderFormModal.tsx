@@ -15,11 +15,16 @@ import { PaymentMethodPicker, PAYMENT_METHODS } from "@/views/PaymentMethodPicke
 import * as productService from "@/services/productService";
 import * as orderService from "@/services/orderService";
 import * as promoService from "@/services/promoService";
+import * as configService from "@/services/configService";
 import { formatCurrency } from "@/lib/currency";
 import { BANGLADESH_ZILAS } from "@/lib/bangladeshGeo";
+import { calculateDeliveryTotal } from "@/lib/delivery";
 import { variantLabel } from "@/lib/variants";
 import { isOnPreorder, preorderSpotsLeft } from "@/lib/preorder";
-import { AppliedPromo, Product } from "@/models";
+import { AppliedPromo, DeliveryQuote, Product } from "@/models";
+
+// Same debounce as CheckoutView's own live Pathao quote fetch.
+const DELIVERY_QUOTE_DEBOUNCE_MS = 500;
 
 function extractErrorMessage(err: unknown, fallback: string) {
   return (
@@ -42,6 +47,11 @@ interface OrderLineItem {
   price: number;
   stock: number;
   quantity: number;
+  // Carried along so the flat delivery-fee fallback can be computed the same
+  // way as checkout (see lib/delivery.ts#calculateDeliveryTotal) without a
+  // second product fetch.
+  deliveryFeeInsideCity: number;
+  deliveryFeeOutsideCity: number;
 }
 
 // One pickable row per thing that can actually be ordered — a simple
@@ -57,6 +67,8 @@ interface PickableItem {
   // (stock doesn't apply; the server checks the same way).
   stock: number;
   isPreorder: boolean;
+  deliveryFeeInsideCity: number;
+  deliveryFeeOutsideCity: number;
 }
 
 // A pre-order with no cap still needs a number for the quantity buttons.
@@ -75,6 +87,8 @@ function toPickableItems(product: Product): PickableItem[] {
         price: product.price,
         stock: available(product.stock),
         isPreorder,
+        deliveryFeeInsideCity: product.deliveryFeeInsideCity,
+        deliveryFeeOutsideCity: product.deliveryFeeOutsideCity,
       },
     ];
   }
@@ -86,6 +100,8 @@ function toPickableItems(product: Product): PickableItem[] {
     price: variant.price,
     stock: available(variant.stock),
     isPreorder,
+    deliveryFeeInsideCity: product.deliveryFeeInsideCity,
+    deliveryFeeOutsideCity: product.deliveryFeeOutsideCity,
   }));
 }
 
@@ -197,6 +213,12 @@ export function AdminOrderFormModal({ isOpen, onClose, onCreated }: AdminOrderFo
   const [promoCode, setPromoCode] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
   const [isApplyingPromo, setIsApplyingPromo] = useState(false);
+  const [storeCity, setStoreCity] = useState("");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    configService.getStoreCity().then(setStoreCity).catch(() => {});
+  }, [isOpen]);
 
   const {
     register,
@@ -238,6 +260,39 @@ export function AdminOrderFormModal({ isOpen, onClose, onCreated }: AdminOrderFo
     const zone = locations.chooseZone(id);
     setValue("upazila", zone?.name ?? "");
   };
+
+  // Same live Pathao delivery quote as CheckoutView, with the flat
+  // per-product fee as the instant fallback — staff should see the same
+  // delivery fee the customer's own checkout would have shown for this
+  // address, not just the item total.
+  const pathaoRef = locations.pathaoRef;
+  const [liveQuote, setLiveQuote] = useState<(DeliveryQuote & { zila: string; upazila: string }) | null>(null);
+
+  useEffect(() => {
+    if (!zila || !upazila || items.length === 0) return;
+    let ignore = false;
+    const timer = setTimeout(() => {
+      orderService
+        .getDeliveryQuote({
+          items: items.map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })),
+          zila,
+          upazila,
+          ...(pathaoRef ? { pathao: pathaoRef } : {}),
+        })
+        .then((quote) => {
+          if (!ignore) setLiveQuote({ ...quote, zila, upazila });
+        })
+        .catch(() => {});
+    }, DELIVERY_QUOTE_DEBOUNCE_MS);
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
+  }, [zila, upazila, items, pathaoRef]);
+
+  const flatDeliveryFee = calculateDeliveryTotal(items, zila, storeCity);
+  const hasLiveQuote = !!liveQuote && liveQuote.zila === zila && liveQuote.upazila === upazila;
+  const deliveryFee = zila ? (hasLiveQuote ? liveQuote!.deliveryFee : flatDeliveryFee) : 0;
 
   const onApplyPromo = async () => {
     if (!promoCode.trim()) return;
@@ -304,6 +359,7 @@ export function AdminOrderFormModal({ isOpen, onClose, onCreated }: AdminOrderFo
     setItems([]);
     setAppliedPromo(null);
     setPromoCode("");
+    setLiveQuote(null);
     locations.reset();
     onClose();
   };
@@ -390,6 +446,10 @@ export function AdminOrderFormModal({ isOpen, onClose, onCreated }: AdminOrderFo
                 <span>Items total</span>
                 <span>{formatCurrency(itemsTotal)}</span>
               </div>
+              <div className="flex justify-between text-sm">
+                <span>Delivery</span>
+                <span>{zila ? formatCurrency(deliveryFee) : "Pick a district first"}</span>
+              </div>
               {appliedPromo && (
                 <div className="flex justify-between text-sm text-green-700">
                   <span>Discount ({appliedPromo.code})</span>
@@ -398,7 +458,7 @@ export function AdminOrderFormModal({ isOpen, onClose, onCreated }: AdminOrderFo
               )}
               <div className="flex justify-between text-sm font-medium">
                 <span>Total</span>
-                <span>{formatCurrency(Math.max(0, itemsTotal - promoDiscount))}</span>
+                <span>{formatCurrency(Math.max(0, itemsTotal + deliveryFee - promoDiscount))}</span>
               </div>
             </div>
           )}
