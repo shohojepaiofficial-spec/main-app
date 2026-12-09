@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Pencil, Trash2, Loader2, Plus, Star, X, Megaphone, History, Images } from "lucide-react";
+import { Pencil, Trash2, Loader2, Plus, Star, X, Megaphone, History, Images, StickyNote } from "lucide-react";
 import { useRequirePermission } from "@/controllers/useRequirePermission";
 import { useAuthController } from "@/controllers/useAuthController";
 import { useAdminProducts, ProductFilters } from "@/controllers/useAdminProducts";
 import { useDebouncedValue } from "@/controllers/useDebouncedValue";
 import { ProductFormModal } from "@/views/ProductFormModal";
 import { StockHistoryModal } from "@/views/StockHistoryModal";
+import { ProductNotesModal } from "@/views/ProductNotesModal";
 import { Pagination } from "@/views/Pagination";
 import { toUploadUrl } from "@/lib/api";
 import { formatCurrency } from "@/lib/currency";
@@ -177,6 +178,7 @@ export function AdminProductsView() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
+  const [notesProduct, setNotesProduct] = useState<Product | null>(null);
 
   if (isChecking || !isAllowed) {
     return (
@@ -325,6 +327,14 @@ export function AdminProductsView() {
                         <History size={16} />
                       </button>
                       <button
+                        onClick={() => setNotesProduct(product)}
+                        aria-label={`Notes for ${product.name}`}
+                        title="Notes"
+                        className="text-muted hover:text-foreground"
+                      >
+                        <StickyNote size={16} />
+                      </button>
+                      <button
                         onClick={() => openEditForm(product)}
                         aria-label={`Edit ${product.name}`}
                         className="text-muted hover:text-foreground"
@@ -363,6 +373,7 @@ export function AdminProductsView() {
       />
 
       <StockHistoryModal product={historyProduct} onClose={() => setHistoryProduct(null)} />
+      <ProductNotesModal product={notesProduct} onClose={() => setNotesProduct(null)} />
     </main>
   );
 }

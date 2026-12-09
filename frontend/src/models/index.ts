@@ -556,6 +556,15 @@ export interface StockMovement {
   createdAt: string;
 }
 
+// Staff-only comments on a product (never shown to the customer) — a quick
+// place to keep answers to common questions so any admin/co-admin can
+// copy-paste one back to a customer. See server/src/models/Product.ts.
+export interface ProductNoteComment {
+  text: string;
+  at: string;
+  byName?: string;
+}
+
 export interface ContactMessage {
   _id: string;
   name: string;

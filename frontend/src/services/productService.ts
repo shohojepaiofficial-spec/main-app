@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { Paginated, Product, ProductCategory, ProductOption, ProductStats, StockMovement } from "@/models";
+import { Paginated, Product, ProductCategory, ProductNoteComment, ProductOption, ProductStats, StockMovement } from "@/models";
 
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
 export type DeliveryType = "free" | "paid";
@@ -35,6 +35,16 @@ export const getProductStats = async (): Promise<ProductStats> => {
 
 export const getStockHistory = async (productId: string, page = 1): Promise<Paginated<StockMovement>> => {
   const { data } = await api.get<Paginated<StockMovement>>(`/products/${productId}/stock-history`, { params: { page } });
+  return data;
+};
+
+export const getProductNotes = async (productId: string): Promise<ProductNoteComment[]> => {
+  const { data } = await api.get<ProductNoteComment[]>(`/products/${productId}/notes`);
+  return data;
+};
+
+export const addProductNote = async (productId: string, text: string): Promise<ProductNoteComment[]> => {
+  const { data } = await api.post<ProductNoteComment[]>(`/products/${productId}/notes`, { text });
   return data;
 };
 

@@ -32,7 +32,7 @@ const fields: Record<string, string> = {
   updateLegalPage: "title blocks", resetLegalPage: "",
   submitContactMessage: "name email subject message", markMessageRead: "isRead", replyToMessage: "text",
   createAdminNote: "title content", updateAdminNote: "title content",
-  addOrderNote: "text",
+  addOrderNote: "text", getProductNotes: "", addProductNote: "text",
   updateOrderDiscount: "amount waiveDelivery reason",
 };
 const numeric = new Set(["rating", "value", "cityId", "zoneId", "areaId", "weightKg", "amount"]);

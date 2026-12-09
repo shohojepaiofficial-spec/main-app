@@ -2,6 +2,7 @@ import { validateControllerInput } from "../middleware/controllerInput";
 import { Request, Response } from "express";
 import { productInput } from "../middleware/requestValidation";
 import { Product } from "../models/Product";
+import { User } from "../models/User";
 import { Category } from "../models/Category";
 import { productCountsByCategory, resolveCategoryName } from "../utils/categories";
 import { storeUploadedFile, deleteUploadedFile } from "../utils/upload";
@@ -112,6 +113,33 @@ export const getStockHistory = async (req: AuthRequest, res: Response) => {
     StockMovement.countDocuments(filter),
   ]);
   res.json({ items, total, page, totalPages: Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE)) });
+};
+
+// Staff-only comments for one product, never shown to the customer — see
+// Product.ts's internalNoteComments field. The field is `select: false`, so
+// the public GET /products/:id route (no auth) never pulls it back; only
+// these two staff-gated endpoints ever do.
+export const getProductNotes = async (req: AuthRequest, res: Response) => {
+  validateControllerInput("getProductNotes", req);
+  const product = await Product.findById(req.params.id).select("+internalNoteComments");
+  if (!product) return res.status(404).json({ message: "Product not found" });
+  res.json(product.internalNoteComments);
+};
+
+// Appends rather than replaces, so earlier context from other staff is never
+// lost — same convention as Order.ts's internalNoteComments.
+export const addProductNote = async (req: AuthRequest, res: Response) => {
+  validateControllerInput("addProductNote", req);
+  const { text } = req.body as { text?: string };
+  if (!text?.trim()) return res.status(400).json({ message: "Note can't be empty" });
+
+  const product = await Product.findById(req.params.id).select("+internalNoteComments");
+  if (!product) return res.status(404).json({ message: "Product not found" });
+
+  const staff = await User.findById(req.userId).select("name");
+  product.internalNoteComments.push({ text: text.trim(), at: new Date(), by: staff?._id, byName: staff?.name });
+  await product.save();
+  res.json(product.internalNoteComments);
 };
 
 // Distinct categories with a product count each — backs the /categories page

@@ -4,6 +4,8 @@ import {
   getProductCategories,
   getProductStats,
   getStockHistory,
+  getProductNotes,
+  addProductNote,
   getOptionSuggestions,
   getProductById,
   createProduct,
@@ -27,6 +29,8 @@ router.get("/option-suggestions", protect, canManageProducts, getOptionSuggestio
 router.get("/:id", getProductById);
 router.get("/:id/reviews", getProductReviews);
 router.get("/:id/stock-history", protect, canManageProducts, getStockHistory);
+router.get("/:id/notes", protect, canManageProducts, getProductNotes);
+router.post("/:id/notes", protect, canManageProducts, addProductNote);
 router.post("/:id/reviews", protect, reviewLimiter, submitReview);
 router.delete("/:id/reviews/:reviewId", protect, canManageReviews, auditTrail({ entityType: "review", action: "deleted", target: { from: "param", param: "reviewId" } }), deleteReview);
 router.post("/", protect, canManageProducts, adminUploadLimiter, upload.array("images", MAX_UPLOAD_FILES), createProduct);
