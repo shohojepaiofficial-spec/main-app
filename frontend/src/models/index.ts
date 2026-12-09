@@ -560,6 +560,7 @@ export interface StockMovement {
 // place to keep answers to common questions so any admin/co-admin can
 // copy-paste one back to a customer. See server/src/models/Product.ts.
 export interface ProductNoteComment {
+  _id: string;
   text: string;
   at: string;
   byName?: string;

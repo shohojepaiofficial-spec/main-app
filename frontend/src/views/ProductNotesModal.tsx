@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Check, Loader2 } from "lucide-react";
+import { Copy, Check, Loader2, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { Modal } from "@/components/ui/Modal";
+import { confirmDialog } from "@/lib/confirm";
 import { useProductNotes } from "@/controllers/useProductNotes";
 import { Product } from "@/models";
 
@@ -56,7 +57,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 function ProductNotesList({ productId }: { productId: string }) {
-  const { comments, isLoading, loadFailed, isSaving, addNote } = useProductNotes(productId);
+  const { comments, isLoading, loadFailed, isSaving, addNote, deletingId, deleteNote } = useProductNotes(productId);
   const [value, setValue] = useState("");
 
   const submit = () => {
@@ -64,6 +65,12 @@ function ProductNotesList({ productId }: { productId: string }) {
     if (!text) return;
     addNote(text);
     setValue("");
+  };
+
+  const remove = async (noteId: string) => {
+    if (await confirmDialog("Delete this note? This can't be undone.", { danger: true })) {
+      deleteNote(noteId);
+    }
   };
 
   return (
@@ -80,15 +87,26 @@ function ProductNotesList({ productId }: { productId: string }) {
         <p className="py-4 text-sm text-muted">No notes yet.</p>
       ) : (
         <ul className="mb-3 flex max-h-72 flex-col gap-2 overflow-y-auto rounded-md border border-border bg-background p-2">
-          {comments.map((comment, index) => (
-            <li key={index} className="flex items-start justify-between gap-2 rounded-md bg-surface p-2 text-sm">
+          {comments.map((comment) => (
+            <li key={comment._id} className="flex items-start justify-between gap-2 rounded-md bg-surface p-2 text-sm">
               <div className="min-w-0">
                 <p className="whitespace-pre-wrap break-words">{comment.text}</p>
                 <p className="mt-1 text-[11px] text-muted">
                   {comment.byName ?? "Staff"} &middot; {new Date(comment.at).toLocaleString()}
                 </p>
               </div>
-              <CopyButton text={comment.text} />
+              <div className="flex shrink-0 items-center gap-2">
+                <CopyButton text={comment.text} />
+                <button
+                  onClick={() => remove(comment._id)}
+                  disabled={deletingId === comment._id}
+                  aria-label="Delete note"
+                  title="Delete"
+                  className="text-muted hover:text-red-600 disabled:opacity-50"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
             </li>
           ))}
         </ul>

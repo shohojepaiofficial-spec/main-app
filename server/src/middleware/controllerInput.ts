@@ -81,7 +81,7 @@ const siteSettingsInput = z.object({
 
 export function validateControllerInput(name: string, req: Request) {
   for (const [key, value] of Object.entries(req.params ?? {})) {
-    if (["id", "reviewId", "productId", "imageId"].includes(key)) parseInput(objectId, value);
+    if (["id", "reviewId", "productId", "imageId", "noteId"].includes(key)) parseInput(objectId, value);
     else if (typeof value !== "string" || value.length > 200) throw Object.assign(new Error("Invalid route parameter"), { status: 400 });
   }
   assertSafeInput(req.body);

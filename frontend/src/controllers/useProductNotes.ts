@@ -12,6 +12,7 @@ export function useProductNotes(productId: string) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -34,5 +35,16 @@ export function useProductNotes(productId: string) {
     }
   };
 
-  return { comments, isLoading, loadFailed, isSaving, addNote };
+  const deleteNote = async (noteId: string) => {
+    setDeletingId(noteId);
+    try {
+      setComments(await productService.deleteProductNote(productId, noteId));
+    } catch {
+      toast.error("Failed to delete note");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  return { comments, isLoading, loadFailed, isSaving, addNote, deletingId, deleteNote };
 }

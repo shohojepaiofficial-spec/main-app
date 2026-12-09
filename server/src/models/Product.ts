@@ -96,7 +96,7 @@ export interface IProduct extends Document {
   // it out fresh each time. Appended, never overwritten, same shape and
   // reasoning as Order.ts's internalNoteComments. `select: false` (below)
   // keeps it out of the public `GET /products/:id` response.
-  internalNoteComments: { text: string; at: Date; by?: Types.ObjectId; byName?: string }[];
+  internalNoteComments: { _id?: Types.ObjectId; text: string; at: Date; by?: Types.ObjectId; byName?: string }[];
   createdAt: Date;
 }
 
@@ -171,16 +171,16 @@ const productSchema = new Schema<IProduct>(
     preorder: { type: preorderSchema, default: () => ({}) },
     displayOrder: { type: Number, default: 0 },
     internalNoteComments: {
+      // Keeps its own _id (unlike every other subdocument array above) so a
+      // single note can be deleted by id (`$pull`) without disturbing the
+      // others or depending on array order.
       type: [
-        new Schema(
-          {
-            text: { type: String, required: true, trim: true, maxlength: 2000 },
-            at: { type: Date, required: true },
-            by: { type: Schema.Types.ObjectId, ref: "User" },
-            byName: { type: String },
-          },
-          { _id: false }
-        ),
+        new Schema({
+          text: { type: String, required: true, trim: true, maxlength: 2000 },
+          at: { type: Date, required: true },
+          by: { type: Schema.Types.ObjectId, ref: "User" },
+          byName: { type: String },
+        }),
       ],
       default: [],
       select: false,

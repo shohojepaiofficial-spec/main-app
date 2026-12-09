@@ -48,6 +48,11 @@ export const addProductNote = async (productId: string, text: string): Promise<P
   return data;
 };
 
+export const deleteProductNote = async (productId: string, noteId: string): Promise<ProductNoteComment[]> => {
+  const { data } = await api.delete<ProductNoteComment[]>(`/products/${productId}/notes/${noteId}`);
+  return data;
+};
+
 export const getProductById = async (id: string): Promise<Product | null> => {
   try {
     const { data } = await api.get<Product>(`/products/${encodeURIComponent(id)}`);

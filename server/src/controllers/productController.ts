@@ -142,6 +142,19 @@ export const addProductNote = async (req: AuthRequest, res: Response) => {
   res.json(product.internalNoteComments);
 };
 
+// Removes one note by id — any staff member holding products:manage can
+// delete any note, same as Admin Notes/order notes have no per-author lock.
+export const deleteProductNote = async (req: AuthRequest, res: Response) => {
+  validateControllerInput("deleteProductNote", req);
+  const updated = await Product.findByIdAndUpdate(
+    req.params.id,
+    { $pull: { internalNoteComments: { _id: req.params.noteId } } },
+    { returnDocument: "after" }
+  ).select("+internalNoteComments");
+  if (!updated) return res.status(404).json({ message: "Product not found" });
+  res.json(updated.internalNoteComments);
+};
+
 // Distinct categories with a product count each — backs the /categories page
 // without pulling every product down just to count them client-side. Groups
 // case-insensitively (lowercased key) so "Shoes" and "shoes" merge into one
