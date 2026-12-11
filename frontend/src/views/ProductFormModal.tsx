@@ -7,9 +7,10 @@ import { z } from "zod";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import { IMAGE_ACCEPT, MAX_IMAGE_FILES, MAX_IMAGE_MB, splitValidImages } from "@/lib/imageUpload";
-import { X } from "lucide-react";
+import { X, Download } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { toUploadUrl } from "@/lib/api";
+import { downloadImage, filenameFor } from "@/lib/downloadImages";
 import * as productService from "@/services/productService";
 import { Product } from "@/models";
 import { useVariantEditor } from "@/controllers/useVariantEditor";
@@ -149,6 +150,14 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
     ...existingImages.map((src) => ({ value: src, src: toUploadUrl(src) })),
     ...newImages.map((file, i) => ({ value: file, src: newImagePreviews[i] })),
   ];
+
+  const onDownloadImage = async (src: string, index: number) => {
+    try {
+      await downloadImage(toUploadUrl(src), filenameFor(editingProduct?.name ?? "product", index, src));
+    } catch {
+      toast.error("Failed to download image");
+    }
+  };
 
   const onFilesSelected = (files: FileList | null) => {
     if (!files) return;
@@ -367,13 +376,21 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
       <div>
         <label className="text-sm font-medium">Images</label>
         <div className="flex flex-wrap gap-2 mt-2">
-          {existingImages.map((src) => (
+          {existingImages.map((src, i) => (
             <div
               key={src}
               className="relative w-16 h-16 rounded overflow-hidden border border-border"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={toUploadUrl(src)} alt="" className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => onDownloadImage(src, i)}
+                className="absolute bottom-0 left-0 bg-black/60 text-white rounded-tr p-0.5"
+                aria-label="Download image"
+              >
+                <Download size={12} />
+              </button>
               <button
                 type="button"
                 onClick={() => {

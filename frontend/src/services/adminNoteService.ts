@@ -9,15 +9,28 @@ export const getAdminNotes = async (): Promise<AdminNote[]> => {
 export interface AdminNoteInput {
   title: string;
   content: string;
+  newImages?: File[];
 }
 
 export const createAdminNote = async (input: AdminNoteInput): Promise<AdminNote> => {
-  const { data } = await api.post<AdminNote>("/admin-notes", input);
+  const formData = new FormData();
+  formData.append("title", input.title);
+  formData.append("content", input.content);
+  input.newImages?.forEach((file) => formData.append("images", file));
+  const { data } = await api.post<AdminNote>("/admin-notes", formData);
   return data;
 };
 
-export const updateAdminNote = async (id: string, input: AdminNoteInput): Promise<AdminNote> => {
-  const { data } = await api.put<AdminNote>(`/admin-notes/${id}`, input);
+export const updateAdminNote = async (
+  id: string,
+  input: AdminNoteInput & { existingImages?: string[]; removeImages?: string[] }
+): Promise<AdminNote> => {
+  const formData = new FormData();
+  formData.append("title", input.title);
+  formData.append("content", input.content);
+  input.removeImages?.forEach((url) => formData.append("removeImages", url));
+  input.newImages?.forEach((file) => formData.append("images", file));
+  const { data } = await api.put<AdminNote>(`/admin-notes/${id}`, formData);
   return data;
 };
 

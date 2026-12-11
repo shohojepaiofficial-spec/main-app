@@ -1,10 +1,14 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import toast from "react-hot-toast";
+import { X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { toUploadUrl } from "@/lib/api";
+import { IMAGE_ACCEPT, MAX_IMAGE_FILES, MAX_IMAGE_MB, splitValidImages } from "@/lib/imageUpload";
 import * as adminNoteService from "@/services/adminNoteService";
 import { AdminNote } from "@/models";
 
@@ -26,6 +30,9 @@ interface NoteFormProps {
 }
 
 function NoteForm({ editingNote, onSaved, onClose }: NoteFormProps) {
+  const [existingImages, setExistingImages] = useState<string[]>(editingNote?.images ?? []);
+  const [newImages, setNewImages] = useState<File[]>([]);
+
   const {
     register,
     handleSubmit,
@@ -38,11 +45,30 @@ function NoteForm({ editingNote, onSaved, onClose }: NoteFormProps) {
     },
   });
 
+  const newImagePreviews = useMemo(() => newImages.map((file) => URL.createObjectURL(file)), [newImages]);
+  useEffect(() => {
+    return () => newImagePreviews.forEach((url) => URL.revokeObjectURL(url));
+  }, [newImagePreviews]);
+
+  const totalImages = existingImages.length + newImages.length;
+
+  const onFilesSelected = (files: FileList | null) => {
+    if (!files) return;
+    const { valid: selected, errors } = splitValidImages(Array.from(files));
+    errors.forEach((error) => toast.error(error));
+    setNewImages((prev) => [...prev, ...selected].slice(0, MAX_IMAGE_FILES - existingImages.length));
+  };
+
   const onSubmit = async (values: NoteFormValues) => {
     try {
       const note = editingNote
-        ? await adminNoteService.updateAdminNote(editingNote._id, values)
-        : await adminNoteService.createAdminNote(values);
+        ? await adminNoteService.updateAdminNote(editingNote._id, {
+            ...values,
+            existingImages,
+            removeImages: (editingNote.images ?? []).filter((url) => !existingImages.includes(url)),
+            newImages,
+          })
+        : await adminNoteService.createAdminNote({ ...values, newImages });
       toast.success(editingNote ? "Note updated" : "Note added");
       onSaved(note);
       onClose();
@@ -73,6 +99,54 @@ function NoteForm({ editingNote, onSaved, onClose }: NoteFormProps) {
           className="w-full border border-border rounded px-3 py-2 bg-background mt-1"
         />
         {errors.content && <p className="text-red-600 text-sm mt-1">{errors.content.message}</p>}
+      </div>
+
+      <div>
+        <label className="text-sm font-medium">Images</label>
+        <div className="flex flex-wrap gap-2 mt-2">
+          {existingImages.map((src) => (
+            <div key={src} className="relative w-16 h-16 rounded overflow-hidden border border-border">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={toUploadUrl(src)} alt="" className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => setExistingImages((prev) => prev.filter((s) => s !== src))}
+                className="absolute top-0 right-0 bg-black/60 text-white rounded-bl p-0.5"
+                aria-label="Remove image"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+          {newImagePreviews.map((src, i) => (
+            <div key={src} className="relative w-16 h-16 rounded overflow-hidden border border-border">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt="" className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => setNewImages((prev) => prev.filter((_, idx) => idx !== i))}
+                className="absolute top-0 right-0 bg-black/60 text-white rounded-bl p-0.5"
+                aria-label="Remove image"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+        <input
+          type="file"
+          accept={IMAGE_ACCEPT}
+          multiple
+          disabled={totalImages >= MAX_IMAGE_FILES}
+          onChange={(e) => {
+            onFilesSelected(e.target.files);
+            e.target.value = "";
+          }}
+          className="mt-2 text-sm disabled:opacity-50"
+        />
+        <p className="text-xs text-muted mt-1">
+          {totalImages} of {MAX_IMAGE_FILES} images used &middot; JPG, PNG, WebP or GIF &middot; up to {MAX_IMAGE_MB}MB per image.
+        </p>
       </div>
 
       <button

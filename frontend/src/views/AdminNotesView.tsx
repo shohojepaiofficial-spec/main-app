@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { Pencil, Trash2, Loader2, Plus, StickyNote } from "lucide-react";
+import { Pencil, Trash2, Loader2, Plus, StickyNote, Download } from "lucide-react";
+import toast from "react-hot-toast";
 import { useRequirePermission } from "@/controllers/useRequirePermission";
 import { useAdminNotes } from "@/controllers/useAdminNotes";
 import { AdminNoteFormModal } from "@/views/AdminNoteFormModal";
 import { confirmDialog } from "@/lib/confirm";
+import { toUploadUrl } from "@/lib/api";
+import { downloadImage, filenameFor } from "@/lib/downloadImages";
 import { AdminNote } from "@/models";
 
 // Staff scratchpad (/admin/notes) — free-form notes with no connection to
@@ -44,6 +47,14 @@ export function AdminNotesView() {
       danger: true,
     });
     if (confirmed) remove(note._id);
+  };
+
+  const onDownloadImage = async (note: AdminNote, src: string, index: number) => {
+    try {
+      await downloadImage(toUploadUrl(src), filenameFor(note.title, index, src));
+    } catch {
+      toast.error("Failed to download image");
+    }
   };
 
   return (
@@ -93,6 +104,23 @@ export function AdminNotesView() {
                 </div>
               </div>
               <p className="mt-2 flex-1 whitespace-pre-wrap break-words text-sm text-muted">{note.content}</p>
+              {note.images?.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {note.images.map((src, i) => (
+                    <div key={src} className="relative w-16 h-16 rounded overflow-hidden border border-border group">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={toUploadUrl(src)} alt="" className="w-full h-full object-cover" />
+                      <button
+                        onClick={() => onDownloadImage(note, src, i)}
+                        aria-label="Download image"
+                        className="absolute inset-0 flex items-center justify-center bg-black/0 text-transparent hover:bg-black/40 hover:text-white transition-colors"
+                      >
+                        <Download size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
               <p className="mt-3 text-[11px] text-muted">
                 {note.createdByName} &middot; {format(new Date(note.updatedAt), "d MMM yyyy, h:mm a")}
               </p>

@@ -5,6 +5,7 @@ import { Schema, model, Document, Types } from "mongoose";
 export interface IAdminNote extends Document {
   title: string;
   content: string;
+  images: string[];
   createdBy: Types.ObjectId;
   createdByName: string;
   createdAt: Date;
@@ -15,6 +16,7 @@ const adminNoteSchema = new Schema<IAdminNote>(
   {
     title: { type: String, required: true, trim: true, maxlength: 200 },
     content: { type: String, required: true, trim: true, maxlength: 20_000 },
+    images: { type: [String], default: [] },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     createdByName: { type: String, required: true, trim: true, maxlength: 100 },
   },

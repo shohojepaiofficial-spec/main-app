@@ -214,6 +214,7 @@ export interface AdminNote {
   _id: string;
   title: string;
   content: string;
+  images: string[];
   createdByName: string;
   createdAt: string;
   updatedAt: string;

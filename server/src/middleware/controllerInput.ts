@@ -31,7 +31,7 @@ const fields: Record<string, string> = {
   createFaq: "question questionBn answer answerBn", updateFaq: "question questionBn answer answerBn isActive", moveFaq: "direction",
   updateLegalPage: "title blocks", resetLegalPage: "",
   submitContactMessage: "name email subject message", markMessageRead: "isRead", replyToMessage: "text",
-  createAdminNote: "title content", updateAdminNote: "title content",
+  createAdminNote: "title content", updateAdminNote: "title content removeImages",
   addOrderNote: "text", getProductNotes: "", addProductNote: "text",
   updateOrderDiscount: "amount waiveDelivery reason",
 };
