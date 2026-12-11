@@ -183,6 +183,18 @@ export const fraudCheckLimiter = rateLimit({
   message: { message: "Too many fraud checks in a short time — please wait a moment and try again." },
 });
 
+// Admin-only config writes (site settings, a staff member's own role/
+// permissions) — no upload involved, but still worth a cap so a
+// compromised/malicious staff session can't hammer them unthrottled.
+export const adminConfigLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: perAccount,
+  message: { message: "Too many changes in a short time — please wait a few minutes and try again." },
+});
+
 export const promoValidateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,

@@ -54,12 +54,12 @@ router.get("/sessions", protect, listSessions);
 router.delete("/sessions/:sid", protect, auditAccount("sessions", undefined, "Signed out one device"), revokeSessionById);
 router.get("/me", protect, getMe);
 router.patch("/profile", protect, profileUploadLimiter, upload.single("image"), auditProfile, updateProfile);
-router.patch("/password", protect, auditAccount("password", undefined, "Changed"), changePassword);
+router.patch("/password", protect, twoFactorManagementLimiter, auditAccount("password", undefined, "Changed"), changePassword);
 router.patch("/delivery-location", protect, updateDeliveryLocation);
 router.patch("/marketing-opt-in", protect, updateMarketingOptIn);
 router.post("/oauth-sync", requireInternalSecret, oauthSync);
 router.post("/verify-email", verifyEmail);
-router.post("/resend-verification", protect, authLimiter, resendVerificationEmail);
+router.post("/resend-verification", protect, authLimiter, twoFactorManagementLimiter, resendVerificationEmail);
 router.post("/forgot-password", authLimiter, authTargetLimiter, forgotPassword);
 router.post("/reset-password", authLimiter, resetPassword);
 // A POST from the button on /unsubscribe, never a GET: email link scanners
