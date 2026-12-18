@@ -13,12 +13,16 @@ export interface CategoryInput {
   nameBn: string;
   // Only read on update: drops the current photo when no new one is sent.
   removeImage?: boolean;
+  // Lets staff stage/hide a category without losing its content. Public
+  // GET /api/products/categories only ever returns active ones.
+  isActive: boolean;
 }
 
 function buildFormData(input: CategoryInput, image?: File) {
   const formData = new FormData();
   formData.append("name", input.name);
   formData.append("nameBn", input.nameBn);
+  formData.append("isActive", String(input.isActive));
   if (input.removeImage) formData.append("removeImage", "true");
   if (image) formData.append("image", image);
   return formData;

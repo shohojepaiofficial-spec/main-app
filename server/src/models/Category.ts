@@ -10,6 +10,10 @@ export interface ICategory extends Document {
   // Lower sorts first on the storefront. Assigned on create and swapped
   // between two categories when staff move one up/down.
   order: number;
+  // Lets staff stage/hide a category without losing its content — same
+  // convention as Banner/StoreLocation's isActive. The public category list
+  // (GET /api/products/categories) only ever returns active ones.
+  isActive: boolean;
   createdAt: Date;
 }
 
@@ -20,6 +24,7 @@ const categorySchema = new Schema<ICategory>(
     nameBn: { type: String, default: "", trim: true, maxlength: 60 },
     image: { type: String },
     order: { type: Number, default: 0 },
+    isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

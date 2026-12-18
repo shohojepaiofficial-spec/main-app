@@ -16,6 +16,7 @@ const shapeCategory = (category: CategoryDoc, productCount: number) => ({
   nameBn: category.nameBn,
   image: category.image,
   order: category.order,
+  isActive: category.isActive,
   productCount,
 });
 
@@ -46,6 +47,7 @@ export const createCategory = async (req: AuthRequest, res: Response) => {
   const key = categoryKey(names.name);
   if (await Category.exists({ key })) return duplicate(res);
 
+  const isActive = req.body.isActive === "false" ? false : true;
   const file = req.file as Express.Multer.File | undefined;
   const image = file ? await storeUploadedFile(file) : undefined;
   const session = await mongoose.startSession();
@@ -53,7 +55,7 @@ export const createCategory = async (req: AuthRequest, res: Response) => {
   try {
     await session.withTransaction(async () => {
       const highest = await Category.findOne().sort({ order: -1 }).session(session);
-      const [created] = await Category.create([{ ...names, key, image, order: (highest?.order ?? -1) + 1 }], { session });
+      const [created] = await Category.create([{ ...names, key, image, order: (highest?.order ?? -1) + 1, isActive }], { session });
       await recordAuditEvent({
         actorId: req.userId!, action: "created", entityType: "category",
         entityId: created.id, entityName: created.name, after: created.toObject(),
@@ -85,11 +87,12 @@ export const updateCategory = async (req: AuthRequest, res: Response) => {
   const file = req.file as Express.Multer.File | undefined;
   const uploadedImage = file ? await storeUploadedFile(file) : undefined;
   const removeImage = !file && req.body.removeImage === "true";
+  const isActive = req.body.isActive === "false" ? false : req.body.isActive === "true" ? true : current.isActive;
   const update = uploadedImage
-    ? { $set: { ...names, key, image: uploadedImage } }
+    ? { $set: { ...names, key, image: uploadedImage, isActive } }
     : removeImage
-      ? { $set: { ...names, key }, $unset: { image: 1 } }
-      : { $set: { ...names, key } };
+      ? { $set: { ...names, key, isActive }, $unset: { image: 1 } }
+      : { $set: { ...names, key, isActive } };
 
   const session = await mongoose.startSession();
   const result: { category: CategoryDoc | null; productCount: number } = { category: null, productCount: 0 };

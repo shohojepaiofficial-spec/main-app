@@ -109,7 +109,12 @@ export function AdminCategoriesView() {
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-medium truncate">{category.name}</p>
                   {category.nameBn && <p className="text-sm text-muted truncate">{category.nameBn}</p>}
-                  {category.productCount === 0 && (
+                  {!category.isActive && (
+                    <span className="flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-[10px] uppercase text-muted">
+                      <EyeOff size={10} /> Off
+                    </span>
+                  )}
+                  {category.isActive && category.productCount === 0 && (
                     <span className="flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-[10px] uppercase text-muted">
                       <EyeOff size={10} /> Hidden
                     </span>

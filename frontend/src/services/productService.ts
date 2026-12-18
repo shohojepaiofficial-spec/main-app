@@ -15,6 +15,10 @@ export interface GetProductsParams {
   dateTo?: string;
   page?: number;
   limit?: number;
+  // Staff (products:manage) only — includes products that are toggled off,
+  // e.g. for Manage Products. Ignored (and quietly filtered server-side)
+  // for anyone without that permission.
+  includeInactive?: boolean;
 }
 
 export const getProducts = async (params?: GetProductsParams): Promise<Paginated<Product>> => {
@@ -106,6 +110,7 @@ export interface ProductInput {
   deliveryFeeInsideCity: number;
   deliveryFeeOutsideCity: number;
   isFeatured: boolean;
+  isActive: boolean;
   weightKg: number;
   // Lower shows first on the shop page and homepage Featured section; ties
   // fall back to newest-first. See Product.displayOrder.
@@ -137,6 +142,7 @@ export const createProduct = async (
   formData.append("deliveryFeeInsideCity", String(input.deliveryFeeInsideCity));
   formData.append("deliveryFeeOutsideCity", String(input.deliveryFeeOutsideCity));
   formData.append("isFeatured", String(input.isFeatured));
+  formData.append("isActive", String(input.isActive));
   formData.append("weightKg", String(input.weightKg));
   formData.append("displayOrder", String(input.displayOrder));
   formData.append("options", JSON.stringify(input.options));
@@ -166,6 +172,7 @@ export const updateProduct = async (
   formData.append("deliveryFeeInsideCity", String(input.deliveryFeeInsideCity));
   formData.append("deliveryFeeOutsideCity", String(input.deliveryFeeOutsideCity));
   formData.append("isFeatured", String(input.isFeatured));
+  formData.append("isActive", String(input.isActive));
   formData.append("weightKg", String(input.weightKg));
   formData.append("displayOrder", String(input.displayOrder));
   formData.append("options", JSON.stringify(input.options));

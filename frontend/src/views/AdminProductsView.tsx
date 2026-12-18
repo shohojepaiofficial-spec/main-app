@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Pencil, Trash2, Loader2, Plus, Star, X, Megaphone, History, Images, StickyNote } from "lucide-react";
+import { Pencil, Trash2, Loader2, Plus, Star, X, Megaphone, History, Images, StickyNote, EyeOff } from "lucide-react";
 import { useRequirePermission } from "@/controllers/useRequirePermission";
 import { useAuthController } from "@/controllers/useAuthController";
 import { useAdminProducts, ProductFilters } from "@/controllers/useAdminProducts";
@@ -266,6 +266,11 @@ export function AdminProductsView() {
                           {product.name}
                           {product.isFeatured && (
                             <Star size={12} className="fill-primary text-primary" aria-label="Featured" />
+                          )}
+                          {product.isActive === false && (
+                            <span className="flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-[10px] uppercase text-muted">
+                              <EyeOff size={10} /> Off
+                            </span>
                           )}
                         </p>
                         <p className="text-xs text-muted">

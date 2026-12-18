@@ -68,6 +68,12 @@ export interface IProduct extends Document {
   // Admin-picked, for the homepage's "Featured" section — not computed from
   // sales/clicks. See docs/PROGRESS.md.
   isFeatured: boolean;
+  // Lets staff stage a product (or pull it down) without deleting it —
+  // same convention as Banner/StoreLocation/Category's isActive. Posting
+  // with this off still saves it to the dashboard, but the public shop/
+  // product-detail routes never return it. Defaults true so every product
+  // created before this field existed stays visible unchanged.
+  isActive: boolean;
   // Used only to size a live Pathao delivery quote at checkout (item_weight
   // on their price-plan/order APIs) — never shown to the customer. Defaults
   // to 0.5kg, Pathao's own minimum, for products created before this field
@@ -165,6 +171,7 @@ const productSchema = new Schema<IProduct>(
     deliveryFeeInsideCity: { type: Number, required: true, min: 0, max: deliveryFeeMax, default: 0 },
     deliveryFeeOutsideCity: { type: Number, required: true, min: 0, max: deliveryFeeMax, default: 0 },
     isFeatured: { type: Boolean, default: false },
+    isActive: { type: Boolean, default: true },
     weightKg: { type: Number, required: true, min: 0.1, default: 0.5 },
     options: { type: [optionSchema], default: [] },
     variants: { type: [variantSchema], default: [] },
@@ -196,6 +203,7 @@ const productSchema = new Schema<IProduct>(
 // list; featured feeds the homepage. Category and name aren't indexed:
 // they're matched case-insensitively by regex, which a plain index can't
 // serve.
+productSchema.index({ isActive: 1, displayOrder: 1, createdAt: -1 });
 productSchema.index({ displayOrder: 1, createdAt: -1 });
 productSchema.index({ stock: 1 });
 productSchema.index({ isFeatured: 1, displayOrder: 1, createdAt: -1 });

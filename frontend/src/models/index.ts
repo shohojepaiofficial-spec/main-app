@@ -102,6 +102,10 @@ export interface Product {
   deliveryFeeOutsideCity: number;
   // Admin-picked for the homepage's "Featured" section — not computed.
   isFeatured: boolean;
+  // Staged/hidden toggle — off keeps the product saved to the dashboard but
+  // hidden from the public shop/product-detail routes. Defaults true on an
+  // older API response. See server/src/models/Product.ts.
+  isActive?: boolean;
   // Used only to size a live Pathao delivery quote at checkout — never
   // shown to the customer.
   weightKg: number;
@@ -192,6 +196,7 @@ export interface ManagedCategory {
   nameBn: string;
   image?: string;
   order: number;
+  isActive: boolean;
   productCount: number;
 }
 

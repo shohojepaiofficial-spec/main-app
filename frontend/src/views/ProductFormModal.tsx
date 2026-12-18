@@ -36,6 +36,7 @@ const productSchema = z.object({
     .min(0, "Delivery fee can't be negative")
     .max(MAX_DELIVERY_FEE, `Delivery fee can't be more than ${MAX_DELIVERY_FEE} Tk`),
   isFeatured: z.boolean(),
+  isActive: z.boolean(),
   weightKg: z.coerce.number().min(0.1, "Weight must be at least 0.1kg"),
   displayOrder: z.coerce.number().int("Display order must be a whole number"),
   preorderEnabled: z.boolean(),
@@ -101,6 +102,7 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
           deliveryFeeInsideCity: editingProduct.deliveryFeeInsideCity,
           deliveryFeeOutsideCity: editingProduct.deliveryFeeOutsideCity,
           isFeatured: editingProduct.isFeatured,
+          isActive: editingProduct.isActive ?? true,
           weightKg: editingProduct.weightKg,
           displayOrder: editingProduct.displayOrder ?? 0,
           preorderEnabled: !!editingProduct.preorder?.enabled,
@@ -118,6 +120,7 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
           deliveryFeeInsideCity: 0,
           deliveryFeeOutsideCity: 0,
           isFeatured: false,
+          isActive: true,
           weightKg: 0.5,
           displayOrder: 0,
           preorderEnabled: false,
@@ -364,6 +367,14 @@ function ProductForm({ editingProduct, categories, onSaved, onClose }: ProductFo
         <input type="checkbox" {...register("isFeatured")} />
         Feature on homepage
       </label>
+
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input type="checkbox" {...register("isActive")} />
+        Live (visible on the storefront)
+      </label>
+      <p className="text-xs text-muted -mt-2">
+        Off keeps this product saved to the dashboard but hidden from the public shop.
+      </p>
 
       <ProductPreorderFields
         register={register}

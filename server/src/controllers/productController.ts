@@ -36,6 +36,17 @@ export const getProducts = async (req: Request, res: Response) => {
   if (excludeId) filter._id = { $ne: excludeId };
   if (featured === "true") filter.isFeatured = true;
 
+  // Staff with products:manage can ask for every product (live or not) via
+  // ?includeInactive=true, e.g. Manage Products. Everyone else — the
+  // storefront, and a staff request without that flag — only ever sees
+  // live ones, same convention as Banner/StoreLocation/Category.
+  let canSeeInactive = false;
+  if (req.query.includeInactive === "true" && (req as AuthRequest).userId) {
+    const staff = await User.findById((req as AuthRequest).userId).select("role permissions");
+    canSeeInactive = !!staff && (staff.role === "admin" || (staff.role === "coadmin" && staff.permissions.includes("products:manage")));
+  }
+  if (!canSeeInactive) filter.isActive = true;
+
   if (stockStatus === "out_of_stock") {
     filter.stock = 0;
   } else if (stockStatus === "low_stock") {
@@ -196,7 +207,7 @@ export const getProductCategories = async (_req: Request, res: Response) => {
   const known = new Set(listed.map((c) => c.key));
   res.json([
     ...listed
-      .filter((c) => counts.has(c.key))
+      .filter((c) => counts.has(c.key) && c.isActive !== false)
       .map((c) => ({ category: c.name, count: counts.get(c.key)!.count, nameBn: c.nameBn || undefined, image: c.image })),
     ...[...counts]
       .filter(([key]) => !known.has(key))
@@ -211,6 +222,12 @@ export const getProductById = async (req: Request, res: Response) => {
   validateControllerInput("getProductById", req);
   const product = await Product.findById(req.params.id);
   if (!product) return res.status(404).json({ message: "Product not found" });
+  if (!product.isActive) {
+    const userId = (req as AuthRequest).userId;
+    const staff = userId ? await User.findById(userId).select("role permissions") : null;
+    const canSeeInactive = !!staff && (staff.role === "admin" || (staff.role === "coadmin" && staff.permissions.includes("products:manage")));
+    if (!canSeeInactive) return res.status(404).json({ message: "Product not found" });
+  }
   res.json(product);
 };
 

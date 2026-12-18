@@ -36,6 +36,7 @@ interface CategoryFormProps {
 function CategoryForm({ editingCategory, onSaved, onClose }: CategoryFormProps) {
   const [image, setImage] = useState<File | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
+  const [isActive, setIsActive] = useState(editingCategory?.isActive ?? true);
 
   const {
     register,
@@ -57,7 +58,7 @@ function CategoryForm({ editingCategory, onSaved, onClose }: CategoryFormProps) 
   const shownImage = imagePreview ?? currentImage;
 
   const onSubmit = async (values: CategoryFormValues) => {
-    const input = { name: values.name, nameBn: values.nameBn, removeImage: removeImage && !image };
+    const input = { name: values.name, nameBn: values.nameBn, removeImage: removeImage && !image, isActive };
     try {
       const category = editingCategory
         ? await categoryService.updateCategory(editingCategory.id, input, image ?? undefined)
@@ -137,6 +138,11 @@ function CategoryForm({ editingCategory, onSaved, onClose }: CategoryFormProps) 
         )}
         <p className="text-xs text-muted mt-1">Recommended: a landscape photo, about 4:3 (e.g. 800×600 or larger).</p>
       </div>
+
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+        Live (visible on the storefront, once it has a product)
+      </label>
 
       <button
         type="submit"

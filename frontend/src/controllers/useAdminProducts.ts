@@ -43,7 +43,7 @@ export function useAdminProducts() {
   const load = useCallback((targetPage: number, targetFilters: ProductFilters) => {
     setIsLoading(true);
     return productService
-      .getProducts({ page: targetPage, ...cleanFilters(targetFilters) })
+      .getProducts({ page: targetPage, includeInactive: true, ...cleanFilters(targetFilters) })
       .then((data) => {
         setProducts(data.items);
         setTotalPages(data.totalPages);
@@ -76,7 +76,7 @@ export function useAdminProducts() {
   useEffect(() => {
     let ignore = false;
     productService
-      .getProducts({ page: 1 })
+      .getProducts({ page: 1, includeInactive: true })
       .then((data) => {
         if (ignore) return;
         setProducts(data.items);

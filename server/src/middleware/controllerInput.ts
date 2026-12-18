@@ -26,7 +26,7 @@ const fields: Record<string, string> = {
   submitReview: "rating comment", replyToReview: "text", updateReviewReply: "text",
   updateUserAccess: "role permissions", updateTranslation: "bn", moveBanner: "direction",
   updateSitePopup: "isActive title message buttonLabel buttonHref removeImage",
-  createCategory: "name nameBn", updateCategory: "name nameBn removeImage", moveCategory: "direction",
+  createCategory: "name nameBn isActive", updateCategory: "name nameBn removeImage isActive", moveCategory: "direction",
   createStoreLocation: "name address phone mapUrl", updateStoreLocation: "name address phone mapUrl removeImages isActive", moveStoreLocation: "direction",
   createFaq: "question questionBn answer answerBn", updateFaq: "question questionBn answer answerBn isActive", moveFaq: "direction",
   updateLegalPage: "title blocks", resetLegalPage: "",

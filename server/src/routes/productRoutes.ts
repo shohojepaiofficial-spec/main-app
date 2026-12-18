@@ -14,7 +14,7 @@ import {
   deleteProduct,
 } from "../controllers/productController";
 import { getProductReviews, submitReview, deleteReview } from "../controllers/reviewController";
-import { protect, authorize } from "../middleware/auth";
+import { protect, authorize, optionalAuth } from "../middleware/auth";
 import { auditTrail } from "../middleware/auditTrail";
 import { upload, MAX_UPLOAD_FILES } from "../utils/upload";
 import { adminUploadLimiter, reviewLimiter } from "../middleware/rateLimit";
@@ -23,11 +23,11 @@ const router = Router();
 const canManageProducts = authorize("products:manage");
 const canManageReviews = authorize("reviews:manage");
 
-router.get("/", getProducts);
+router.get("/", optionalAuth, getProducts);
 router.get("/categories", getProductCategories);
 router.get("/stats", protect, canManageProducts, getProductStats);
 router.get("/option-suggestions", protect, canManageProducts, getOptionSuggestions);
-router.get("/:id", getProductById);
+router.get("/:id", optionalAuth, getProductById);
 router.get("/:id/reviews", getProductReviews);
 router.get("/:id/stock-history", protect, canManageProducts, getStockHistory);
 router.get("/:id/notes", protect, canManageProducts, getProductNotes);
