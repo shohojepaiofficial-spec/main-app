@@ -5,9 +5,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import toast from "react-hot-toast";
-import { X } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { toUploadUrl } from "@/lib/api";
+import { downloadImage, filenameFor } from "@/lib/downloadImages";
 import { IMAGE_ACCEPT, MAX_IMAGE_FILES, MAX_IMAGE_MB, splitValidImages } from "@/lib/imageUpload";
 import * as adminNoteService from "@/services/adminNoteService";
 import { AdminNote } from "@/models";
@@ -59,6 +60,14 @@ function NoteForm({ editingNote, onSaved, onClose }: NoteFormProps) {
     setNewImages((prev) => [...prev, ...selected].slice(0, MAX_IMAGE_FILES - existingImages.length));
   };
 
+  const onDownloadImage = async (src: string, index: number) => {
+    try {
+      await downloadImage(toUploadUrl(src), filenameFor(editingNote?.title ?? "photo", index, src));
+    } catch {
+      toast.error("Failed to download image");
+    }
+  };
+
   const onSubmit = async (values: NoteFormValues) => {
     try {
       const note = editingNote
@@ -104,10 +113,18 @@ function NoteForm({ editingNote, onSaved, onClose }: NoteFormProps) {
       <div>
         <label className="text-sm font-medium">Images</label>
         <div className="flex flex-wrap gap-2 mt-2">
-          {existingImages.map((src) => (
+          {existingImages.map((src, i) => (
             <div key={src} className="relative w-16 h-16 rounded overflow-hidden border border-border">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={toUploadUrl(src)} alt="" className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => onDownloadImage(src, i)}
+                className="absolute bottom-0 left-0 bg-black/60 text-white rounded-tr p-0.5"
+                aria-label="Download image"
+              >
+                <Download size={12} />
+              </button>
               <button
                 type="button"
                 onClick={() => setExistingImages((prev) => prev.filter((s) => s !== src))}
