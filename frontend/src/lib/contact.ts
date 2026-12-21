@@ -27,8 +27,28 @@ export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61594292297
 export const INSTAGRAM_URL = "https://www.instagram.com/shohoje.pai/";
 
 // Starts a Messenger chat with the Page (the id is the one in FACEBOOK_URL)
-// — what a customer gets from the chat button's Messenger option.
+// — what a customer gets from the chat button's Messenger option, as a
+// fallback when the admin hasn't set a Facebook URL in Site Settings.
 export const MESSENGER_CHAT_URL = "https://m.me/61594292297060";
+
+// Derives the m.me chat link straight from the admin-configured Facebook
+// page URL, so repointing the Facebook URL in Site Settings also repoints
+// the chat bubble's Messenger option — no code change needed. Handles both
+// "facebook.com/profile.php?id=123" and "facebook.com/pagename" forms. Falls
+// back to MESSENGER_CHAT_URL if the URL doesn't parse or isn't set.
+export function messengerChatUrlFromFacebookUrl(facebookUrl: string | undefined | null): string {
+  if (!facebookUrl) return MESSENGER_CHAT_URL;
+  try {
+    const url = new URL(facebookUrl);
+    const id = url.searchParams.get("id");
+    if (id) return `https://m.me/${id}`;
+    const slug = url.pathname.replace(/^\/+|\/+$/g, "");
+    if (slug) return `https://m.me/${slug}`;
+  } catch {
+    // Not a valid URL — fall through to the default below.
+  }
+  return MESSENGER_CHAT_URL;
+}
 
 // The Page's Meta Business Suite inbox (Messenger + Instagram chats) —
 // admin/coadmin get this from the Messenger option instead, so they can

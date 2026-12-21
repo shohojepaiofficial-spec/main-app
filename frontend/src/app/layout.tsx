@@ -114,7 +114,7 @@ export default async function RootLayout({
         )}
         <Providers>
           {children}
-          <ChatButtons whatsappNumber={social.whatsappNumber} />
+          <ChatButtons whatsappNumber={social.whatsappNumber} facebookUrl={social.facebookUrl} />
           <ConfirmDialog />
           <Toaster position="top-center" />
         </Providers>

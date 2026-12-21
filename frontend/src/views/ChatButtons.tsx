@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { FaFacebookMessenger, FaWhatsapp } from "react-icons/fa6";
 import { openWhatsAppDirect } from "@/lib/whatsapp";
-import { MESSENGER_CHAT_URL, MESSENGER_INBOX_URL } from "@/lib/contact";
+import { MESSENGER_INBOX_URL, messengerChatUrlFromFacebookUrl } from "@/lib/contact";
 import { useTranslations } from "@/controllers/useTranslations";
 import { useAuthController } from "@/controllers/useAuthController";
 
@@ -15,7 +15,7 @@ const MENU_ID = "chat-options";
 // opens a small menu with WhatsApp and Messenger. Messenger starts a chat
 // with the Page, except for admin/coadmin, who get the Page's inbox instead
 // so they can reply.
-export function ChatButtons({ whatsappNumber }: { whatsappNumber: string }) {
+export function ChatButtons({ whatsappNumber, facebookUrl }: { whatsappNumber: string; facebookUrl?: string }) {
   const { t } = useTranslations();
   const { user } = useAuthController();
   const [isOpen, setIsOpen] = useState(false);
@@ -23,6 +23,7 @@ export function ChatButtons({ whatsappNumber }: { whatsappNumber: string }) {
   const isStaff = user?.role === "admin" || user?.role === "coadmin";
   const message = t("whatsapp.defaultMessage", DEFAULT_MESSAGE);
   const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+  const messengerChatUrl = messengerChatUrlFromFacebookUrl(facebookUrl);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -49,7 +50,7 @@ export function ChatButtons({ whatsappNumber }: { whatsappNumber: string }) {
         <ul id={MENU_ID} className="flex flex-col items-end gap-2">
           <li>
             <a
-              href={isStaff ? MESSENGER_INBOX_URL : MESSENGER_CHAT_URL}
+              href={isStaff ? MESSENGER_INBOX_URL : messengerChatUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setIsOpen(false)}
